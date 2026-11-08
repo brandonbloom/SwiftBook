@@ -12,7 +12,7 @@ Priority is a first guess: P0 for the first version, P1 soon after, P2 later.
 | P0 | `.tolerance(deltaE: 3, pixels: 0.001)` | story | Gradients, shadows, blur and materials that render noisily. Prevents loosening the global tolerance. |
 | P0 | `.snapshot(.skip("reason"))` | story | Useful in the viewer but non-deterministic: live clocks, random data, animation demos. The reason appears in the viewer and in test output. |
 | P1 | `.masked()` | subview | Relative timestamps, caret blink, version strings. Its frame is reported via anchor preferences and excluded from diffs. |
-| P1 | `.swiftBookReady(isLoaded)` | subview | Views that load in `.task`, `AsyncImage`, or other async state. The renderer waits until every ready flag is true, with a timeout. |
+| P1 | `.swiftBookReady(isLoaded)` | subview | Views that load in `.task`, `AsyncImage`, or other async state. The renderer waits until every ready flag is true, with a timeout. Proposed as `.swiftBook(.ready(isLoaded))` in [readiness.md](readiness.md). |
 | P1 | `.platforms(.macOS, .iOS)` | story | A shared view that makes no sense on tvOS. Avoids unwanted references. |
 | P1 | `.expandScrollViews()` | story | Long lists and settings pages, captured in full. |
 | P1 | `.group("Onboarding")`, `.tags(.wip, .designReview)` | story | Sidebar organization across files (for example, user flows). Filters, and CLI selection (`--tag`). |
