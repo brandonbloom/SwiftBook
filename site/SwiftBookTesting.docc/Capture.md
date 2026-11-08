@@ -27,8 +27,8 @@ recording, the render fails rather than waiting.
 
 The fallback, and what CI uses. The view draws itself offscreen, and SwiftBook composites the
 vibrancy that only the window server would apply. It's close to the window server but not exact:
-Liquid Glass edges, text inside glass, and some sidebar materials differ slightly. It takes
-about 0.1 s per image.
+Liquid Glass edges, text inside glass, and some sidebar materials differ slightly. A `WKWebView`
+can draw wrongly; see <doc:PreviewsThatSnapshotWell>. It takes about 0.1 s per image.
 
 ### Choosing
 

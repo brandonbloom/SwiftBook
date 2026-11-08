@@ -53,6 +53,14 @@ usual. A flag still false after 30 seconds fails the render, naming where it was
 flags to a view present from the story's first frame: SwiftBook can't wait on a flag it hasn't
 seen. Xcode's canvas ignores them.
 
+A `WKWebView` needs two more things:
+- **Signal readiness from a timer, not `requestAnimationFrame`.** A render's window is offscreen,
+  and WebKit never runs animation frames there, so a page that reports from one never becomes
+  ready.
+- **Show WebKit's own snapshot when capturing emulated.** Drawn offscreen, a web view's layers can
+  land in the wrong place or not at all. Once the page is ready, take its image with
+  `takeSnapshot(with:completionHandler:)` and show that in the web view's place. See <doc:Capture>.
+
 A view that draws in stages can hold still between them, and be captured too early. A `PDFView`
 draws a blurry page, then sharp tiles. Make such a story hold still longer before it's
 captured, in your package's `SwiftBookConfiguration`. Prefer a readiness flag where the view
