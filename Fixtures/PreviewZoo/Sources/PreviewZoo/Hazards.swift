@@ -1,3 +1,4 @@
+import SwiftBook
 import SwiftUI
 
 // Content that tends to render wrong outside a real window: platform-backed controls, materials,
@@ -76,6 +77,19 @@ import SwiftUI
         .frame(height: 40)
     }
     .padding()
+}
+
+// Content that loads after the first frames, and holds still before then. The readiness flag
+// makes every device capture it loaded.
+#Preview("Loads later", traits: .sizeThatFitsLayout) {
+    @Previewable @State var loaded = false
+    Label(loaded ? "Loaded" : "Loading", systemImage: loaded ? "checkmark.circle" : "clock")
+        .padding()
+        .task {
+            try? await Task.sleep(for: .milliseconds(300))
+            loaded = true
+        }
+        .swiftBook(.ready(loaded))
 }
 
 // Liquid Glass over content: a tab bar with a selected tab's lens and a glass toolbar button.

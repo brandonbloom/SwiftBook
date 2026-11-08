@@ -41,7 +41,7 @@
         private let environment: [String: String]
 
         init(
-            package: URL, renderTimeout: Duration = .seconds(30),
+            package: URL, renderTimeout: Duration = RendererProcess.renderTimeout,
             build: @escaping @Sendable (URL) throws -> URL = {
                 try RendererHost(package: $0).build()
             }
@@ -53,7 +53,8 @@
         }
 
         /// Builds the package's renderer and starts it.
-        static func start(for package: URL, renderTimeout: Duration = .seconds(30)) async throws
+        static func start(for package: URL, renderTimeout: Duration = RendererProcess.renderTimeout)
+            async throws
             -> RendererSupervisor
         {
             let supervisor = RendererSupervisor(package: package, renderTimeout: renderTimeout)

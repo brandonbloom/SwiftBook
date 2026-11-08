@@ -85,7 +85,8 @@ let package = Package(
             ],
             swiftSettings: strict),
         .testTarget(
-            name: "SwiftBookTestingTests", dependencies: ["SwiftBookTesting", "SwiftBookCore"],
+            name: "SwiftBookTestingTests",
+            dependencies: ["SwiftBook", "SwiftBookTesting", "SwiftBookCore"],
             swiftSettings: strict),
         .testTarget(
             name: "SwiftBookMacrosTests",

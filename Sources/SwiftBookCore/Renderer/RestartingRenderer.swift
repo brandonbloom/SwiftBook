@@ -44,7 +44,7 @@
         /// renderer.
         package func render(
             _ story: StoryID, in environment: RenderEnvironment = RenderEnvironment(),
-            timeout: Duration = .seconds(30)
+            timeout: Duration = RendererProcess.renderTimeout
         ) throws -> Data {
             try renderImage(story, in: environment, timeout: timeout).png
         }
@@ -53,7 +53,7 @@
         /// the renderer records the code the render runs.
         package func renderImage(
             _ story: StoryID, in environment: RenderEnvironment = RenderEnvironment(),
-            recording: RenderRecording? = nil, timeout: Duration = .seconds(30)
+            recording: RenderRecording? = nil, timeout: Duration = RendererProcess.renderTimeout
         ) throws -> RenderedImage {
             try lock.withLock {
                 let first = try running()

@@ -1,6 +1,6 @@
 # Readiness: waiting for stories that load asynchronously
 
-> **Status: proposed, awaiting review.** Nothing here is built. It refines the P1 `.swiftBookReady(isLoaded)` idea in [story-metadata.md](story-metadata.md).
+> **Status: built, awaiting review.** It refines the P1 `.swiftBookReady(isLoaded)` idea in [story-metadata.md](story-metadata.md). [As built](#as-built) notes where the build differs from the sketch below.
 
 ## The problem
 
@@ -168,3 +168,10 @@ The client's request timeout must outlast it, or the client gives up first and t
 - The doc comments above, on `SwiftBookOption.ready` and `swiftBook(_:)`.
 - In *Writing Previews That Snapshot Well*, under "Wait for nothing": stories that load asynchronously say when they're ready with `.swiftBook(.ready(…))`; `settling` stays for views that can't say, such as `PDFView`. The `settling` doc comment points to `.ready` the same way.
 - The story-metadata.md row links here.
+
+## As built
+
+- **Locations inside `#Preview`.** `#fileID` and `#line` default arguments inside a macro expansion take the macro's location, so a flag attached in a `#Preview` body is named by the `#Preview`'s line. A flag attached in a view's own `body` is named by its own line.
+- **Waiting takes no captures.** While a flag is false, the loop sleeps and checks again instead of capturing, and fails on time alone, since `minimumCaptures` counts captures that are never taken.
+- `onPreferenceChange` does report a story's first value; `ReadinessTests` depends on it.
+- The viewer's background renders still time out after 5 s, as a held story's do. A story that takes longer to become ready renders when selected.

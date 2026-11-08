@@ -7,13 +7,15 @@
         /// The largest canvas, in points, on either axis.
         package static let maximumSize: Double = 4096
 
-        /// Renders `story` once it's stable: two consecutive captures identical.
+        /// Renders `story` once it's ready and stable: every readiness flag true, then two
+        /// consecutive captures identical.
         ///
         /// Throws ``AdapterError`` if the story can't be read and ``RenderError`` if it never
-        /// settles within `timeout` or has an unusable size.
+        /// settles within `timeout`, isn't ready within `readinessTimeout`, or has an unusable
+        /// size.
         package static func render(
             _ story: Story, in environment: RenderEnvironment = RenderEnvironment(),
-            timeout: Duration = .seconds(2)
+            timeout: Duration = .seconds(2), readinessTimeout: Duration = Hold.ceiling
         ) async throws -> Snapshot {
             OutOfDock.ensure()
             ScrollerStyle.pinOverlay()
@@ -21,14 +23,16 @@
             // to settle. The gate keeps the process's time zone, which `Date.formatted()` reads,
             // the same for every render running.
             return try await gate.run(in: environment.timeZoneIdentifier) {
-                try await renderAlone(story, in: environment, timeout: timeout)
+                try await renderAlone(
+                    story, in: environment, timeout: timeout, readinessTimeout: readinessTimeout)
             }
         }
 
         private static let gate = RenderGate(limit: RenderGate.macLimit())
 
         private static func renderAlone(
-            _ story: Story, in environment: RenderEnvironment, timeout: Duration
+            _ story: Story, in environment: RenderEnvironment, timeout: Duration,
+            readinessTimeout: Duration
         )
             async throws -> Snapshot
         {
@@ -42,8 +46,9 @@
             let size = try canvasSize(of: story, view: view, in: window, environment: environment)
             // The canvas is explicit, so content is centered in it as in Xcode, over the window
             // background (which captures wouldn't otherwise include).
+            let readiness = ReadinessBox()
             let host = NSHostingView(
-                rootView: AnyView(
+                rootView: readiness.reporting(
                     view.frame(width: size.width, height: size.height)
                         .background(Color(nsColor: .windowBackgroundColor))))
             host.sizingOptions = []
@@ -66,14 +71,16 @@
                     window, size: size, scale: environment.scale)
                 image = try await stableCapture(
                     of: host, settling: .windowServer, timeout: timeout,
-                    hold: Hold(duration: ProjectConfiguration.hold(for: story.id)), error: error
+                    hold: Hold(duration: ProjectConfiguration.hold(for: story.id)),
+                    readiness: readiness, readinessTimeout: readinessTimeout, error: error
                 ) {
                     try await capture.capture()
                 }
             case .emulated:
                 image = try await stableCapture(
                     of: host, settling: .emulated, timeout: timeout,
-                    hold: Hold(duration: ProjectConfiguration.hold(for: story.id)), error: error
+                    hold: Hold(duration: ProjectConfiguration.hold(for: story.id)),
+                    readiness: readiness, readinessTimeout: readinessTimeout, error: error
                 ) {
                     try capture(host, size: size, scale: environment.scale, error: error)
                 }
@@ -162,16 +169,17 @@
         /// on a loaded machine, one capture can take the whole timeout.
         static let minimumCaptures = 5
 
-        /// Captures `host` until it holds still: as many identical captures in a row as
-        /// `settling` needs, and as `hold` does, the first of them at least `hold`'s duration
-        /// before the last.
+        /// Captures `host` once it's ready and holds still: every flag in `readiness` true, then
+        /// as many identical captures in a row as `settling` needs, and as `hold` does, the first
+        /// of them at least `hold`'s duration before the last.
         private static func stableCapture(
             of host: NSView, settling: Settling, timeout: Duration, hold: Hold,
+            readiness: ReadinessBox, readinessTimeout: Duration,
             error: (String) -> RenderError, capture: () async throws -> CGImage
         ) async throws -> CGImage {
             let clock = ContinuousClock()
-            let timeout = hold.timeout(otherwise: timeout)
-            let deadline = clock.now + settling.initialDelay + timeout
+            let start = clock.now
+            var timeout = hold.timeout(otherwise: timeout)
             host.layoutSubtreeIfNeeded()
             host.displayIfNeeded()
             try await Task.sleep(for: settling.initialDelay)
@@ -180,9 +188,31 @@
             // When the first of the current run of identical captures was taken.
             var stableSince = clock.now
             var captures = 0
+            var wasReady = true
             while true {
                 host.layoutSubtreeIfNeeded()
                 host.displayIfNeeded()
+                // A story with readiness flags may wait as long as a held story may settle:
+                // waiting longer can't pass a wrong capture, only fail a broken story later.
+                if readiness.value.flags > 0 { timeout = max(timeout, readinessTimeout) }
+                let deadline = start + settling.initialDelay + timeout
+                guard readiness.value.isReady else {
+                    // Captures don't count until it's ready, so none are taken.
+                    wasReady = false
+                    guard clock.now < deadline else {
+                        throw error(readiness.problem(after: timeout))
+                    }
+                    try await Task.sleep(for: settling.interval)
+                    continue
+                }
+                if !wasReady {
+                    // Settle afresh, as at the start: through the window server, captures lag
+                    // the drawing by a few frames.
+                    wasReady = true
+                    previous = nil
+                    try await Task.sleep(for: settling.initialDelay)
+                    continue
+                }
                 let taken = clock.now
                 let image = try await capture()
                 captures += 1

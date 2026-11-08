@@ -43,6 +43,9 @@ public protocol SwiftBookConfiguration {
     /// stages can hold still between them: a `PDFView` draws a blurry page first and sharp tiles
     /// later. A hold of a second or so waits out such stages. Other stories don't wait.
     ///
+    /// A view that can tell when it has finished drawing should say so instead, with
+    /// `.swiftBook(.ready(_:))`: a hold is a guess on timing.
+    ///
     /// A hold stretches with load: the story must also hold still through as many captures as
     /// its duration spans on an idle machine, and captures come slower on a busy one. A held
     /// story fails as still changing only after 30 s.

@@ -17,10 +17,12 @@
             #endif
         }
 
-        /// Renders `story` once two consecutive captures are identical.
+        /// Renders `story` once it's ready and stable: every readiness flag true, then two
+        /// consecutive captures identical.
         ///
         /// Throws ``AdapterError`` if the story can't be read and ``RenderError`` if it never
-        /// settles within `timeout` or has an unusable size.
+        /// settles within `timeout`, isn't ready within ``Hold/ceiling``, or has an unusable
+        /// size.
         package static func render(
             _ story: Story, in environment: RenderEnvironment, timeout: Duration = .seconds(2)
         ) async throws -> Snapshot {
@@ -74,7 +76,8 @@
                 window.rootViewController = nil
             }
 
-            let host = UIHostingController(rootView: view)
+            let readiness = ReadinessBox()
+            let host = UIHostingController(rootView: readiness.reporting(view))
             let size: CGSize
             switch story.layout {
             case .device:
@@ -114,7 +117,8 @@
 
             let image = try await stableCapture(
                 of: window, scale: scale, timeout: timeout,
-                hold: Hold(duration: ProjectConfiguration.hold(for: story.id)), error: error)
+                hold: Hold(duration: ProjectConfiguration.hold(for: story.id)),
+                readiness: readiness, error: error)
             let os = ProcessInfo.processInfo.operatingSystemVersion
             let device = Self.device
             var snapshot = Snapshot(
@@ -209,15 +213,15 @@
             }
         }
 
-        /// Captures `window` until it holds still: two captures in a row identical, held for long
-        /// enough for what the capture shows, and as `hold` needs.
+        /// Captures `window` once it's ready and holds still: every flag in `readiness` true, then
+        /// two captures in a row identical, held for long enough for what the capture shows, and
+        /// as `hold` needs.
         private static func stableCapture(
             of window: UIWindow, scale: Double, timeout: Duration, hold: Hold,
-            error: (String) -> RenderError
+            readiness: ReadinessBox, error: (String) -> RenderError
         ) async throws -> CGImage {
             let start = ContinuousClock.now
-            let timeout = hold.timeout(otherwise: timeout)
-            let deadline = start + timeout + uniformSettling
+            var timeout = hold.timeout(otherwise: timeout)
             let format = UIGraphicsImageRendererFormat()
             format.scale = scale
             format.opaque = true
@@ -229,6 +233,21 @@
             var captures = 0
             while true {
                 window.layoutIfNeeded()
+                // A story with readiness flags may wait as long as a held story may settle:
+                // waiting longer can't pass a wrong capture, only fail a broken story later.
+                if readiness.value.flags > 0 { timeout = max(timeout, Hold.ceiling) }
+                let deadline = start + timeout + uniformSettling
+                guard readiness.value.isReady else {
+                    // Captures don't count until it's ready, so none are taken.
+                    previous = nil
+                    stableSince = nil
+                    identical = 1
+                    guard ContinuousClock.now < deadline else {
+                        throw error(readiness.problem(after: timeout))
+                    }
+                    try await Task.sleep(for: .milliseconds(16))
+                    continue
+                }
                 let image = UIGraphicsImageRenderer(bounds: window.bounds, format: format).image {
                     _ in
                     _ = window.drawHierarchy(in: window.bounds, afterScreenUpdates: true)

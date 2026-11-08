@@ -17,7 +17,9 @@ let package = Package(
         .package(name: "SwiftBook", path: "../..")
     ],
     targets: [
-        .target(name: "PreviewZoo", swiftSettings: strict),
+        .target(
+            name: "PreviewZoo", dependencies: [.product(name: "SwiftBook", package: "SwiftBook")],
+            swiftSettings: strict),
         .testTarget(
             name: "PreviewZooTests",
             dependencies: [

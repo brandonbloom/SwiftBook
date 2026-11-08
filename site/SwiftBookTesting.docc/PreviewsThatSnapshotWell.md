@@ -34,9 +34,29 @@ capturing through the window server. On a loaded machine, a render gets at least
 however long they take. Previews that animate forever, poll, or load asynchronously fail as
 "still changing".
 
+A view that loads asynchronously can hold still before it has loaded, and be captured blank or
+half drawn. If its own code knows when it has finished, such as a web view whose page reports
+that it has painted, say so with a readiness flag:
+
+```swift
+import SwiftBook
+
+#Preview("Popup") {
+    @Previewable @State var drawn = false
+    PopupHost(onDrawn: { drawn = true })
+        .swiftBook(.ready(drawn))
+}
+```
+
+SwiftBook waits until every flag in the story is true, then for the render to hold still as
+usual. A flag still false after 30 seconds fails the render, naming where it was attached. Attach
+flags to a view present from the story's first frame: SwiftBook can't wait on a flag it hasn't
+seen. Xcode's canvas ignores them.
+
 A view that draws in stages can hold still between them, and be captured too early. A `PDFView`
 draws a blurry page, then sharp tiles. Make such a story hold still longer before it's
-captured, in your package's `SwiftBookConfiguration`:
+captured, in your package's `SwiftBookConfiguration`. Prefer a readiness flag where the view
+can tell when it's done; a hold is a guess on timing:
 
 ```swift
 import SwiftBook

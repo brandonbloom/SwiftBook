@@ -28,6 +28,10 @@
         private let lock = NSLock()
         private var nextID = 1
 
+        /// How long a render request may take by default: longer than a renderer lets a held or
+        /// not-yet-ready story take, so the renderer's own error, which says why, arrives first.
+        package static let renderTimeout = Hold.ceiling * 2
+
         /// Starts `executable` with `arguments` and waits for its hello. `environment` adds to
         /// this process's.
         package convenience init(
@@ -144,7 +148,7 @@
         /// Renders `story` in `environment`, returning the snapshot as PNG with its metadata.
         package func render(
             _ story: StoryID, in environment: RenderEnvironment = RenderEnvironment(),
-            timeout: Duration = .seconds(30)
+            timeout: Duration = renderTimeout
         ) throws -> Data {
             try renderImage(story, in: environment, timeout: timeout).png
         }
@@ -153,7 +157,7 @@
         /// `recording`, the renderer records the code the render runs.
         package func renderImage(
             _ story: StoryID, in environment: RenderEnvironment = RenderEnvironment(),
-            recording: RenderRecording? = nil, timeout: Duration = .seconds(30)
+            recording: RenderRecording? = nil, timeout: Duration = renderTimeout
         ) throws -> RenderedImage {
             let response = try send(
                 .init(
