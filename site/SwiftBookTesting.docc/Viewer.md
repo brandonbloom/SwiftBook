@@ -85,7 +85,7 @@ Your previews run in a separate renderer process, so nothing they do can take th
 - **Build errors** appear in a banner over the last good renders.
 - **A preview that crashes** fails with the reason, and the renderer restarts for the next
   story.
-- **A preview that hangs** fails after 30 seconds, and the renderer restarts. Stories rendered
+- **A preview that hangs** fails after 60 seconds, and the renderer restarts. Stories rendered
   ahead of the selection give up after 5 seconds, and render again when you select them.
 
 ## See Also

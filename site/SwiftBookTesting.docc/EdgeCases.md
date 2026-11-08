@@ -79,6 +79,9 @@ You don't need any of this to use SwiftBook. It's here so you know what's covere
 - **Views settle in stages.** A render is captured once consecutive captures match. A `PDFView`
   draws a blurry page, holds still, then draws sharp tiles, so one in five renders caught the
   blur. Stories can ask for a longer hold, and the hold stretches with the machine's load.
+- **Views load asynchronously.** A web view's page stays blank for about 8 frames, then draws in
+  stages as its data arrives, and holds still between them. A story whose own code knows when
+  it's done can say so with `.swiftBook(.ready(_:))`, and SwiftBook waits for it before settling.
 - **Heavy load.** On CI Macs with load averages over 100, a single capture could take the whole
   settle window. A render always gets at least five captures before it can fail.
 - **Blank first frames.** A capture that's all one color must hold for a second before it
