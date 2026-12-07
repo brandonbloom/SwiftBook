@@ -21,7 +21,8 @@ SWIFTBOOK_CAPTURE=emulated swift run swiftbook test --device mac --device iphone
 - `emulated` makes CI independent of Screen Recording permission and the screen lock. References
   must be recorded the same way; see <doc:Capture>.
 - Leave out `--changed`: CI is where every snapshot runs, to catch what `--changed` can't see.
-  See <doc:RenderingWhatChanged>.
+  See <doc:RenderingWhatChanged>. If CI does use it, keep `.build` between runs, and name the
+  files stories load with `.swiftBook(.reads(_:))`.
 
 ### Checking out references
 

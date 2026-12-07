@@ -238,7 +238,8 @@ public enum RendererServer {
                 }
                 return RendererResponse(
                     id: request.id, png: try snapshot.pngData(),
-                    glassRegions: snapshot.glassRegions.isEmpty ? nil : snapshot.glassRegions)
+                    glassRegions: snapshot.glassRegions.isEmpty ? nil : snapshot.glassRegions,
+                    inputs: snapshot.inputs.isEmpty ? nil : snapshot.inputs)
             } catch {
                 return RendererResponse(id: request.id, error: String(describing: error))
             }

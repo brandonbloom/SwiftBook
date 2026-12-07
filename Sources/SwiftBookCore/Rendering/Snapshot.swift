@@ -15,6 +15,9 @@ package struct Snapshot: @unchecked Sendable {
     /// Where the image has Liquid Glass, in pixels, for comparing it (``ImageDiff/compare(expected:actual:tolerance:glass:)``).
     /// Not saved: references stay exactly the image.
     package var glassRegions: [ImageDiff.PixelRect] = []
+    /// The files the story said it reads, as sorted absolute paths, for `swiftbook test
+    /// --changed`. Not saved.
+    package var inputs: [String] = []
     /// The PNG the snapshot arrived as, if it came from a renderer: ``pngData()`` without
     /// encoding it again.
     private let encoded: Data?

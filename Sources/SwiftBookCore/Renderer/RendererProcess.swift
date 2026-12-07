@@ -167,7 +167,9 @@
             guard let png = response.png else {
                 throw RendererError(description: "the renderer sent no image for \(story)")
             }
-            return RenderedImage(png: png, glassRegions: response.glassRegions ?? [])
+            return RenderedImage(
+                png: png, glassRegions: response.glassRegions ?? [],
+                inputs: response.inputs ?? [])
         }
 
         /// Shows `story` in `environment` in a window of its own, live and interactive.

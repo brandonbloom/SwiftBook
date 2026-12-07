@@ -23,8 +23,12 @@
         let tolerance: ImageDiff.Tolerance
         /// The most renderers this run may use: processes on the Mac, simulators otherwise.
         let jobs: Int
-        /// With `--changed`, which snapshots to render. Experimental.
+        /// What `--changed` remembers of each run. Experimental. Set with `--changed`, and in a
+        /// run without it on a device that has past results, which then records every snapshot
+        /// so the next run with `--changed` picks up from this one.
         let changed: ChangedSnapshots?
+        /// Whether to render only the snapshots `--changed` selects.
+        let selecting: Bool
 
         private let lock = NSLock()
         private var items: [Item] = []
@@ -37,6 +41,11 @@
         private var app: RendererHost.App?
         /// The Mac renderer's executable.
         private var executable: URL?
+        /// The hash of each file stories said they read, by ``ChangedSnapshots/inputKey(_:)``,
+        /// taken the first time the run looks at it.
+        private var inputHashes: [String: String] = [:]
+        /// The files each rendered item's story said it reads, by its place in the queue.
+        private var inputs: [Int: [String]] = [:]
         private var counts = (matched: 0, new: 0, rerecorded: 0, failed: 0, glassNoise: 0)
         private var failed = false
 
@@ -55,7 +64,9 @@
             self.mode = mode
             self.tolerance = tolerance
             self.jobs = max(jobs, 1)
-            self.changed = changed ? ChangedSnapshots(project: project, device: device) : nil
+            let snapshots = ChangedSnapshots(project: project, device: device)
+            self.changed = changed || snapshots.past() != nil ? snapshots : nil
+            selecting = changed
         }
 
         /// What renderers are launched with.
@@ -92,9 +103,10 @@
             let past = changed?.past()
             // Starting a renderer, and booting a simulator for it, costs more than the rest of a
             // run with nothing to render.
-            if changed != nil,
+            if selecting, let changed,
                 ChangedSnapshots.nothingToRender(
-                    past: past, build: build, runtime: runtime, tolerance: tolerance)
+                    past: past, build: build, runtime: runtime, tolerance: tolerance,
+                    inputHash: { inputHash($0, with: changed) })
             {
                 print(
                     "\(device): the renderer's build, the references, and the run's settings are as they were when all \(past?.outcomes.count ?? 0) snapshots passed, so none render. (--changed is experimental.)"
@@ -108,7 +120,13 @@
             }
             let osVersion = first.hello.osVersion
             let settings = ChangedSnapshots.settings(osVersion: osVersion, tolerance: tolerance)
-            if let changed { all = select(all, with: changed, past: past, settings: settings) }
+            if let changed {
+                if selecting {
+                    all = select(all, with: changed, past: past, settings: settings)
+                } else {
+                    record(all, with: changed)
+                }
+            }
             lock.withLock {
                 items = all
                 renderers = [first]
@@ -180,10 +198,14 @@
                 let impact =
                     analysis.map { $0.isImpacted(test) ? $0.explain(test) : nil }
                     ?? "the build couldn't be analyzed"
+                let outcome = past?.outcomes[test]
                 guard
                     let reason = ChangedSnapshots.reason(
-                        impact: impact, past: past?.outcomes[test],
+                        impact: impact, past: outcome,
                         reference: ChangedSnapshots.referenceHash(reference(for: item)),
+                        changedInputs: ChangedSnapshots.changedInputs(outcome) {
+                            inputHash($0, with: changed)
+                        },
                         settingsChange: settingsChange)
                 else { return false }
                 reasons[reason, default: 0] += 1
@@ -210,6 +232,18 @@
             return selected
         }
 
+        /// Prepares to record every item of `all`, in a run without `--changed`, after saying so.
+        private func record(_ all: [Item], with changed: ChangedSnapshots) {
+            // SwiftImpact takes stock of the build each run records with, to make sense of its
+            // recordings later.
+            do { _ = try ImpactAnalysis.analyze(changed.buildDirectory) } catch {
+                print("\(device): couldn't take stock of the build for --changed: \(error)")
+            }
+            print(
+                "\(device): rendering all \(all.count) snapshots, and recording them for --changed."
+            )
+        }
+
         /// Saves what this run found for each of `stories`' snapshots, with `current`'s settings
         /// and what the renderer ran: the results of those it rendered, and the past results of
         /// those it didn't.
@@ -230,18 +264,36 @@
                     }
                 }
             }
-            for (index, result) in lock.withLock({ results }) {
+            let (results, inputs) = lock.withLock { (self.results, self.inputs) }
+            for (index, result) in results {
                 let item = items[index]
                 let reference = reference(for: item)
+                let read = inputs[index] ?? []
                 outcomes[changed.recording(item.story, item.appearance).test] =
                     ChangedSnapshots.Outcome(
                         passed: result.failure == nil,
                         reference: ChangedSnapshots.referenceHash(reference),
-                        path: reference.path)
+                        path: reference.path,
+                        inputs: read.isEmpty
+                            ? nil
+                            : Dictionary(
+                                read.map { ($0, inputHash($0, with: changed)) },
+                                uniquingKeysWith: { first, _ in first }))
             }
             var saved = current
             saved.outcomes = outcomes
             try changed.save(saved)
+        }
+
+        /// The hash of the file recorded as `key`, as the run first found it.
+        private func inputHash(_ key: String, with changed: ChangedSnapshots) -> String {
+            if let hash = lock.withLock({ inputHashes[key] }) { return hash }
+            let hash = ChangedSnapshots.inputHash(changed.inputURL(key))
+            return lock.withLock {
+                if let first = inputHashes[key] { return first }
+                inputHashes[key] = hash
+                return hash
+            }
         }
 
         /// Where `item`'s reference is kept.
@@ -362,6 +414,7 @@
                 var snapshot = try Snapshot(
                     png: rendered.png, story: item.story, device: device, environment: environment)
                 snapshot.glassRegions = rendered.glassRegions
+                snapshot.inputs = rendered.inputs
                 return snapshot
             }
         }
@@ -380,6 +433,12 @@
                 }
             }
             let result = TestCommand.Result(device: device, subject: subject, story: item.story)
+            if let changed, case .success(let snapshot) = rendered {
+                // Hashed now, close to the render that read them.
+                let keys = snapshot.inputs.map(changed.inputKey)
+                for key in keys { _ = inputHash(key, with: changed) }
+                lock.withLock { inputs[index] = keys }
+            }
             do {
                 let snapshot = try rendered.get()
                 let verification = try project.store.verify(

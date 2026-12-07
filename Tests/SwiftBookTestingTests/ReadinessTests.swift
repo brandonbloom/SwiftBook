@@ -24,6 +24,18 @@
             #expect(pixels[0] != nil && pixels[0] == pixels[1])
         }
 
+        @Test func reportsTheFilesAStoryReads() async throws {
+            let here = URL(filePath: #filePath).deletingLastPathComponent()
+            let snapshot = try await MacRenderer.render(try await story("Reads files"))
+            // Each once, standardized, however many views name it.
+            #expect(
+                snapshot.inputs
+                    == ["Card.swift", "ReadinessTests.swift"].map {
+                        here.appending(path: $0).standardizedFileURL.path
+                    })
+            #expect(try await MacRenderer.render(try await story("Loaded")).inputs == [])
+        }
+
         @Test func failsAStoryThatNeverBecomesReady() async throws {
             let error = try #require(
                 await #expect(throws: RenderError.self) {
