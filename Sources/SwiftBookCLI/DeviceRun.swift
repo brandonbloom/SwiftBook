@@ -211,7 +211,9 @@
             do { _ = try ImpactAnalysis.analyze(changed.buildDirectory) } catch {
                 print("\(device): couldn't take stock of the build for --changed: \(error)")
             }
-            print("\(device): rendering all \(all.count) snapshots, and recording them for --changed.")
+            print(
+                "\(device): rendering all \(all.count) snapshots, and recording them for --changed."
+            )
         }
 
         /// Saves what this run found for each of `stories`' snapshots: the results of those it

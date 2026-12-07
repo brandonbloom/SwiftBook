@@ -36,7 +36,7 @@
             #expect(try await MacRenderer.render(try await story("Loaded")).inputs == [])
         }
 
-                @Test func failsAStoryThatNeverBecomesReady() async throws {
+        @Test func failsAStoryThatNeverBecomesReady() async throws {
             let error = try #require(
                 await #expect(throws: RenderError.self) {
                     try await MacRenderer.render(
