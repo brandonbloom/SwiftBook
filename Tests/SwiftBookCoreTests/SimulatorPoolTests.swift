@@ -29,10 +29,10 @@
         }
 
         @Test func runsSimulatorsOnTheNewestGeneralRuntime() {
-            func runtime(_ platform: String, _ version: String, _ identifier: String) -> [String: Any] {
+            func runtime(_ platform: String, _ version: String, _ id: String) -> [String: Any] {
                 [
                     "platform": platform, "version": version, "buildversion": "b",
-                    "identifier": "com.apple.CoreSimulator.SimRuntime.\(identifier)",
+                    "identifier": "com.apple.CoreSimulator.SimRuntime.\(id)",
                     "isAvailable": true,
                 ]
             }

@@ -106,7 +106,9 @@
             func parts(_ settings: String) -> [(key: String, value: String)] {
                 settings.components(separatedBy: "; ").map { part in
                     let key = part.prefix { $0 != " " && $0 != "(" }
-                    return (String(key), part.dropFirst(key.count).trimmingCharacters(in: .whitespaces))
+                    return (
+                        String(key), part.dropFirst(key.count).trimmingCharacters(in: .whitespaces)
+                    )
                 }
             }
             let before = Dictionary(parts(old), uniquingKeysWith: { first, _ in first })

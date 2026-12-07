@@ -44,11 +44,12 @@
             looser.deltaE += 1
             #expect(
                 ChangedSnapshots.change(
-                    from: old, to: ChangedSnapshots.settings(osVersion: "27.0.0", tolerance: looser))
+                    from: old,
+                    to: ChangedSnapshots.settings(osVersion: "27.0.0", tolerance: looser))
                     == "the tolerance changed")
             #expect(
                 ChangedSnapshots.change(
-                    from: old.replacing(/^swiftbook \S+/, with: "swiftbook 1796500354.46"),
+                    from: old.replacing(/^swiftbook [^;]+/, with: "swiftbook 1796500354.46"),
                     to: old) == "swiftbook's code changed")
         }
 
@@ -63,7 +64,9 @@
 
         @Test func readsAnExecutablesUUID() throws {
             // A minimal 64-bit Mach-O header with a segment command, then LC_UUID.
-            func word(_ value: UInt32) -> [UInt8] { withUnsafeBytes(of: value.littleEndian, Array.init) }
+            func word(_ value: UInt32) -> [UInt8] {
+                withUnsafeBytes(of: value.littleEndian, Array.init)
+            }
             let uuid: [UInt8] = Array(0..<16)
             var bytes = word(0xfeed_facf) + word(0x0100_000c) + word(0) + word(2) + word(2)
             bytes += word(16 + 24) + word(0) + word(0)
@@ -86,8 +89,10 @@
             let hash = ChangedSnapshots.referenceHash(reference)
             let past = ChangedSnapshots.Past(
                 settings: ChangedSnapshots.settings(osVersion: "27.2.0", tolerance: tolerance),
-                outcomes: ["iphone/light/M/G/S": Outcome(
-                    passed: true, reference: hash, path: reference.path)],
+                outcomes: [
+                    "iphone/light/M/G/S": Outcome(
+                        passed: true, reference: hash, path: reference.path)
+                ],
                 osVersion: "27.2.0", runtime: "iOS-27-2 24B8117", build: "b")
             func nothing(
                 _ past: ChangedSnapshots.Past?, build: String? = "b",
