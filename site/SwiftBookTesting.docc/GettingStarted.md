@@ -13,7 +13,7 @@ Pin an exact version. Until 1.0, every release may change alpha features:
 
 ```swift
 dependencies: [
-    .package(url: "https://github.com/brandonbloom/SwiftBook.git", exact: "0.9.0"),
+    .package(url: "https://github.com/brandonbloom/SwiftBook.git", exact: "0.9.1"),
 ],
 ```
 
@@ -74,4 +74,4 @@ permission, simulators, and that SwiftBook can read every preview. See <doc:Trou
 - <doc:Devices>
 
 <!-- sources: README.md Sources/SwiftBookTesting Sources/SwiftBookCLI/InitCommand.swift Sources/SwiftBookCLI/ReviewCommand.swift Sources/SwiftBookCLI/DoctorCommand.swift -->
-<!-- checked: db304be -->
+<!-- checked: 1b2d5a8 -->

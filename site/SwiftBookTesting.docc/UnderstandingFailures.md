@@ -57,9 +57,10 @@ run to run.
 
 On iPhone, iPad, and Apple TV, Liquid Glass gets one more allowance. The simulator draws glass in
 a few states from run to run: dithered or banded, and with a selected tab's lens one way or
-another. Those states differ across thousands of pixels, but only faintly. Inside glass, a
-changed pixel counts only if its 3×3 neighborhood, averaged, still differs by more than ΔE 3. A
-real change in or behind glass, such as different text or a different color, still fails. The
+another, and a glass bar's soft shadow varies too. Those states differ across thousands of
+pixels, but only faintly. In glass, a few points around it, and the shadow below it, a changed
+pixel counts only if its 3×3 neighborhood, averaged, still differs by more than ΔE 3. A real
+change in or behind glass, such as different text or a different color, still fails. The
 reference and diff images are unaffected; only what counts changes. A snapshot that matched
 because of this says so:
 
@@ -81,4 +82,4 @@ tightening tolerance, re-record with `SWIFTBOOK_RECORD=all`.
 - <doc:Capture>
 
 <!-- sources: Sources/SwiftBookCore/Diff Sources/SwiftBookCore/Storage/SnapshotReport.swift Sources/SwiftBookCLI/TestCommand.swift Sources/SwiftBookCLI/DeviceRun.swift -->
-<!-- checked: d835c68 -->
+<!-- checked: 1b2d5a8 -->
