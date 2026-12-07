@@ -82,4 +82,4 @@ tightening tolerance, re-record with `SWIFTBOOK_RECORD=all`.
 - <doc:Capture>
 
 <!-- sources: Sources/SwiftBookCore/Diff Sources/SwiftBookCore/Storage/SnapshotReport.swift Sources/SwiftBookCLI/TestCommand.swift Sources/SwiftBookCLI/DeviceRun.swift -->
-<!-- checked: d835c68 -->
+<!-- checked: 1b2d5a8 -->

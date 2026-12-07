@@ -84,4 +84,4 @@ code compiles.
 - ``ImageDiff/Tolerance``
 
 <!-- sources: README.md Sources/SwiftBookTesting -->
-<!-- checked: db304be -->
+<!-- checked: 1b2d5a8 -->
