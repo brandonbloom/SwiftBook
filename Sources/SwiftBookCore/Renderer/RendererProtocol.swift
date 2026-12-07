@@ -89,6 +89,8 @@ package struct RendererResponse: Codable, Hashable, Sendable {
     package var png: Data?
     /// For `render`: where the snapshot has Liquid Glass, in pixels, if anywhere.
     package var glassRegions: [ImageDiff.PixelRect]?
+    /// For `render`: the files the story said it reads, as absolute paths, if any.
+    package var inputs: [String]?
     /// For `windows`.
     package var windows: [RendererWindow]?
     /// Why the request failed.
@@ -96,13 +98,14 @@ package struct RendererResponse: Codable, Hashable, Sendable {
 
     package init(
         id: Int, stories: [StoryInfo]? = nil, png: Data? = nil,
-        glassRegions: [ImageDiff.PixelRect]? = nil, windows: [RendererWindow]? = nil,
-        error: String? = nil
+        glassRegions: [ImageDiff.PixelRect]? = nil, inputs: [String]? = nil,
+        windows: [RendererWindow]? = nil, error: String? = nil
     ) {
         self.id = id
         self.stories = stories
         self.png = png
         self.glassRegions = glassRegions
+        self.inputs = inputs
         self.windows = windows
         self.error = error
     }
@@ -114,10 +117,13 @@ package struct RenderedImage: Sendable {
     package let png: Data
     /// Where it has Liquid Glass, in pixels.
     package let glassRegions: [ImageDiff.PixelRect]
+    /// The files the story said it reads, as absolute paths.
+    package let inputs: [String]
 
-    package init(png: Data, glassRegions: [ImageDiff.PixelRect] = []) {
+    package init(png: Data, glassRegions: [ImageDiff.PixelRect] = [], inputs: [String] = []) {
         self.png = png
         self.glassRegions = glassRegions
+        self.inputs = inputs
     }
 }
 

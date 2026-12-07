@@ -61,6 +61,9 @@ A `WKWebView` needs two more things:
   land in the wrong place or not at all. Once the page is ready, take its image with
   `takeSnapshot(with:completionHandler:)` and show that in the web view's place. See <doc:Capture>.
 
+If it loads its page from the source tree, name the files with `.swiftBook(.reads(_:))`, so that
+`swiftbook test --changed` renders it again when one changes. See <doc:RenderingWhatChanged>.
+
 A view that draws in stages can hold still between them, and be captured too early. A `PDFView`
 draws a blurry page, then sharp tiles. Make such a story hold still longer before it's
 captured, in your package's `SwiftBookConfiguration`. Prefer a readiness flag where the view

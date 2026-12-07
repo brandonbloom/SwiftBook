@@ -10,10 +10,10 @@
 
         func reason(
             impact: String? = nil, past: Outcome? = Outcome(passed: true, reference: "a"),
-            reference: String? = "a", settingsChange: String? = nil
+            reference: String? = "a", changedInputs: [String] = [], settingsChange: String? = nil
         ) -> String? {
             ChangedSnapshots.reason(
-                impact: impact, past: past, reference: reference,
+                impact: impact, past: past, reference: reference, changedInputs: changedInputs,
                 settingsChange: settingsChange)
         }
 
@@ -30,6 +30,10 @@
             #expect(
                 reason(settingsChange: "os 27.0.0 → 27.2.0")
                     == "the run's settings changed: os 27.0.0 → 27.2.0")
+            #expect(reason(changedInputs: ["App/popup.js"]) == "App/popup.js changed")
+            #expect(
+                reason(changedInputs: ["App/popup.css", "App/popup.js"])
+                    == "App/popup.css, App/popup.js changed")
         }
 
         @Test func saysWhichSettingChanged() {
@@ -96,10 +100,12 @@
                 osVersion: "27.2.0", runtime: "iOS-27-2 24B8117", build: "b")
             func nothing(
                 _ past: ChangedSnapshots.Past?, build: String? = "b",
-                runtime: String? = "iOS-27-2 24B8117", tolerance: ImageDiff.Tolerance = .init()
+                runtime: String? = "iOS-27-2 24B8117", tolerance: ImageDiff.Tolerance = .init(),
+                inputs: [String: String] = ["App/popup.js": "1"]
             ) -> Bool {
                 ChangedSnapshots.nothingToRender(
-                    past: past, build: build, runtime: runtime, tolerance: tolerance)
+                    past: past, build: build, runtime: runtime, tolerance: tolerance,
+                    inputHash: { inputs[$0] ?? "missing" })
             }
             #expect(nothing(past))
             #expect(!nothing(nil))
@@ -118,8 +124,75 @@
             var empty = past
             empty.outcomes = [:]
             #expect(!nothing(empty))
+            var reads = past
+            reads.outcomes["iphone/light/M/G/S"]?.inputs = ["App/popup.js": "1"]
+            #expect(nothing(reads))
+            #expect(!nothing(reads, inputs: ["App/popup.js": "2"]))
+            #expect(!nothing(reads, inputs: [:]))
             try Data("new png".utf8).write(to: reference)
             #expect(!nothing(past))
+        }
+
+        @Test func findsTheFilesAStoryReadsThatChanged() {
+            let past = Outcome(
+                passed: true, reference: "a", inputs: ["b.js": "1", "a.css": "2", "c.html": "3"])
+            let now = ["a.css": "2", "b.js": "changed", "c.html": "missing"]
+            #expect(
+                ChangedSnapshots.changedInputs(past) { now[$0]! } == ["b.js", "c.html"])
+            #expect(ChangedSnapshots.changedInputs(Outcome(passed: true)) { _ in "x" } == [])
+            #expect(ChangedSnapshots.changedInputs(nil) { _ in "x" } == [])
+        }
+
+        @Test func hashesFilesAndDirectories() throws {
+            let directory = FileManager.default.temporaryDirectory.appending(
+                path: "ChangedSnapshotsTests-\(UUID())", directoryHint: .isDirectory)
+            let fileManager = FileManager.default
+            try fileManager.createDirectory(
+                at: directory.appending(path: "sub"), withIntermediateDirectories: true)
+            let file = directory.appending(path: "popup.js")
+            try Data("one".utf8).write(to: file)
+            try Data("two".utf8).write(to: directory.appending(path: "sub/popup.css"))
+            let hash = ChangedSnapshots.inputHash
+            #expect(hash(file) == ChangedSnapshots.referenceHash(file))
+            #expect(hash(directory.appending(path: "gone.js")) == "missing")
+
+            let before = hash(directory)
+            try Data("ignored".utf8).write(to: directory.appending(path: ".DS_Store"))
+            #expect(hash(directory) == before)
+            try Data("three".utf8).write(to: directory.appending(path: "sub/popup.css"))
+            let edited = hash(directory)
+            #expect(edited != before)
+            try fileManager.moveItem(
+                at: directory.appending(path: "sub/popup.css"),
+                to: directory.appending(path: "popup.css"))
+            #expect(hash(directory) != edited)
+        }
+
+        @Test func recordsFilesInTheRepositoryByTheirPathInIt() throws {
+            let project = try project()
+            let changed = ChangedSnapshots(project: project, device: .mac)
+            let outside = "/Library/Fonts/Some.ttf"
+            // Not in a repository yet.
+            let file = project.root.appending(path: "App/popup.js").path
+            #expect(changed.inputKey(file).hasSuffix("/App/popup.js"))
+            #expect(changed.inputKey(outside) == outside)
+
+            #expect(Shell.run(["git", "init", "-q"], in: project.root)?.succeeded == true)
+            let repository = ChangedSnapshots(
+                project: try Project(containing: project.root), device: .mac)
+            #expect(repository.inputKey(file) == "App/popup.js")
+            #expect(
+                repository.inputKey(project.root.appending(path: "Sources/../App/popup.js").path)
+                    == "App/popup.js")
+            #expect(repository.inputKey(outside) == outside)
+            #expect(repository.inputKey(repository.inputURL("App/popup.js").path) == "App/popup.js")
+            #expect(repository.inputURL(outside).path == outside)
+        }
+
+        @Test func readsPastResultsSavedBeforeInputs() throws {
+            let json = #"{"settings":"s","outcomes":{"t":{"passed":true,"reference":"a"}}}"#
+            let past = try JSONDecoder().decode(ChangedSnapshots.Past.self, from: Data(json.utf8))
+            #expect(past.outcomes["t"] == Outcome(passed: true, reference: "a"))
         }
 
         /// A scratch package.
