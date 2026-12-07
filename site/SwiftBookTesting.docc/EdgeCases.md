@@ -90,9 +90,10 @@ You don't need any of this to use SwiftBook. It's here so you know what's covere
   a few discrete states: dithered or banded, a selected tab's lens toggling between two
   rasterizations every 80–250 ms forever, a shape switching drawing paths after a moment. No
   system setting or settle time makes it deterministic; one adopter story failed 5 runs in 20.
-  SwiftBook finds the glass in each render and ignores differences inside it that vanish when
-  averaged, while any real change, in or behind the glass, still fails. Across about 1,000
-  renders this covered all of the noise. See <doc:UnderstandingFailures>.
+  SwiftBook finds the glass in each render, with a margin for its edges and the shadow it casts,
+  and ignores differences there that vanish when averaged, while any real change, in or behind
+  the glass, still fails. Across about 1,000 renders this covered all of the noise. See
+  <doc:UnderstandingFailures>.
 - **SwiftUI sometimes hangs.** Under heavy load it can spin while building a List header, about
   one run in five. Each renderer is a process of its own, so SwiftBook samples a hung one for
   the record, restarts it, and retries the story.

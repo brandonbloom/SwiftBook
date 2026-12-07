@@ -139,9 +139,15 @@
             return snapshot
         }
 
+        /// How far glass's noise reaches past it, as insets that grow its frame: 4 points around
+        /// its edges, and 24 below for the soft shadow it casts. The shadow under a tvOS tab bar
+        /// varied by ΔE 1 in a strip 8–16 points below the bar, in 1 render in 5.
+        static let glassOutsets = UIEdgeInsets(top: -4, left: -4, bottom: -24, right: -4)
+
         /// Where `window` has Liquid Glass, in the capture's pixels: every visible backdrop layer
-        /// with filters, which is how glass samples what's behind it, grown by 4 points to cover
-        /// its edges. The render server draws these in a few states from run to run.
+        /// with filters, which is how glass samples what's behind it, grown by ``glassOutsets``
+        /// to cover its edges and shadow. The render server draws these in a few states from run
+        /// to run.
         static func glassRegions(in window: UIWindow, scale: Double, width: Int, height: Int)
             -> [ImageDiff.PixelRect]
         {
@@ -151,8 +157,8 @@
                 if NSStringFromClass(type(of: layer)) == "CABackdropLayer",
                     !(layer.filters ?? []).isEmpty, !layer.bounds.isEmpty
                 {
-                    let frame = layer.convert(layer.bounds, to: window.layer).insetBy(
-                        dx: -4, dy: -4)
+                    let frame = layer.convert(layer.bounds, to: window.layer).inset(
+                        by: glassOutsets)
                     let x = max(Int((frame.minX * scale).rounded(.down)), 0)
                     let y = max(Int((frame.minY * scale).rounded(.down)), 0)
                     let maxX = min(Int((frame.maxX * scale).rounded(.up)), width)
