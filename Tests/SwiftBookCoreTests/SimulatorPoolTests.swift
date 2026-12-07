@@ -72,9 +72,10 @@
                 ) { shutdowns += 1 }
             }
 
-            // Released just now: it waits out the idle time first.
-            SimulatorPool.markReleased(.iphone, number: 2, in: directory)
+            // Released just now: it waits out the idle time first. The clock starts before the
+            // release, which the wait is measured from.
             let start = ContinuousClock.now
+            SimulatorPool.markReleased(.iphone, number: 2, in: directory)
             #expect(try shutDownWhenIdle())
             #expect(ContinuousClock.now - start >= .milliseconds(300))
             #expect(shutdowns == 1)
