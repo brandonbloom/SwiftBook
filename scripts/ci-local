@@ -21,7 +21,7 @@ swiftbook="$(swift build --show-bin-path)/swiftbook"
 rm -rf Fixtures/PreviewZoo/.build/swiftbook/changed
 (cd Fixtures/PreviewZoo && SWIFTBOOK_CAPTURE=emulated "$swiftbook" test --device mac --record never --changed >/dev/null)
 (cd Fixtures/PreviewZoo && SWIFTBOOK_CAPTURE=emulated "$swiftbook" test --device mac --record never --changed) |
-  grep -q '^mac: no change could affect a snapshot' || {
+  grep -Eq '^mac: (no change could affect a snapshot|.*so none render)' || {
   echo "ci-local: swiftbook test --changed rendered snapshots when nothing changed" >&2
   exit 1
 }
