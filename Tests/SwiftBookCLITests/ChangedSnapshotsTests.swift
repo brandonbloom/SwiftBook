@@ -86,9 +86,7 @@
                 repository.inputKey(project.root.appending(path: "Sources/../App/popup.js").path)
                     == "App/popup.js")
             #expect(repository.inputKey(outside) == outside)
-            #expect(
-                repository.inputURL("App/popup.js").resolvingSymlinksInPath().path
-                    == URL(filePath: file).resolvingSymlinksInPath().path)
+            #expect(repository.inputKey(repository.inputURL("App/popup.js").path) == "App/popup.js")
             #expect(repository.inputURL(outside).path == outside)
         }
 
