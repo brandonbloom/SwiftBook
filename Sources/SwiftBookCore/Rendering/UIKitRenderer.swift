@@ -135,6 +135,7 @@
                     tint: ProjectConfiguration.tintDescription(in: environment.appearance)))
             snapshot.glassRegions = glassRegions(
                 in: window, scale: scale, width: image.width, height: image.height)
+            snapshot.inputs = readiness.inputs.sorted()
             return snapshot
         }
 

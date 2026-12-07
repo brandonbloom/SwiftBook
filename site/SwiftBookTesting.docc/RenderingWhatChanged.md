@@ -28,6 +28,7 @@ snapshot renders again if:
 - **code it ran compiles differently.** That includes files you didn't edit, when the compiler
   rebuilt them differently because of a change elsewhere, and the file declaring its `#Preview`.
 - **a shared context it uses changed.** See `PreviewModifier.makeSharedContext()`.
+- **a file its story reads changed,** if the story names it; see below.
 - **it failed last time.**
 - **its reference changed,** such as after `git pull`.
 - **it has no past result,** because it's new or it's the first run.
@@ -36,10 +37,44 @@ snapshot renders again if:
 
 Each run says how many snapshots it renders, and the commonest reasons.
 
+### Files a story reads
+
+Selection follows Swift code, not the other files a story loads, such as a web view's page from
+the source tree. Name them with `.swiftBook(.reads(_:))`, using the URLs the view loads:
+
+```swift
+let extensionDirectory = URL(filePath: #filePath).deletingLastPathComponent()
+    .appending(path: "../SafariExtension")
+
+struct PopupHost: View {
+    var body: some View {
+        PopupWebView(page: extensionDirectory.appending(path: "popup.html"))
+            .swiftBook(.reads(
+                extensionDirectory.appending(path: "popup.html"),
+                extensionDirectory.appending(path: "popup.js"),
+                extensionDirectory.appending(path: "popup.css")))
+    }
+}
+```
+
+When one changes, the snapshots of every story showing that view render again, and no others:
+
+```
+mac: rendering 8 of 514 snapshots; the other 506 passed last time, and nothing they depend on changed. (--changed is experimental.)
+  8 because Apps/SafariExtension/popup.js changed
+```
+
+A URL may name a directory, which counts every file in it but hidden ones. Paths are recorded
+relative to the repository, so results survive moving the checkout. SwiftBook learns the files
+when it renders a story, so a story that newly names a file renders once, because its code
+changed, before a change to that file can render it again.
+
 ### What it can't see
 
-Selection compares the code a snapshot runs. A snapshot can change for reasons it doesn't see:
-- **Resources:** asset catalogs, bundled files, fonts, and localizations.
+Selection compares the code a snapshot runs, and the files its story names. A snapshot can change
+for reasons it doesn't see:
+- **Resources:** asset catalogs, bundled files, fonts, and localizations, unless the story names
+  them.
 - **Code without counters:** C and Objective-C, prebuilt binaries, and code that macros generate
   in files other than the story's, such as `@Observable` accessors.
 - **What the runtime finds by name:** Objective-C selectors, `NSClassFromString`, and reflection.
@@ -54,6 +89,10 @@ The first run with `--changed` builds the second renderer, which takes about as 
 your package, and renders every snapshot. After that, its builds are incremental. Its past results
 live with the build, so clearing `.build` clears them, and the next run renders everything.
 
+Once a device has past results, a run without `--changed` uses the second renderer too. It renders
+every snapshot, and records them, so the next run with `--changed` picks up from it rather than
+from the last run with `--changed`. To stop, delete `.build/swiftbook/changed`.
+
 `--changed` applies to `swiftbook test` only, not to `#SwiftBookTests` under `swift test`.
 
 ## See Also
@@ -61,5 +100,5 @@ live with the build, so clearing `.build` clears them, and the next run renders 
 - <doc:ContinuousIntegration>
 - <doc:CommandLine>
 
-<!-- sources: Sources/SwiftBookCLI/ChangedSnapshots.swift Sources/SwiftBookCLI/DeviceRun.swift Sources/SwiftBookCore/Renderer/RenderRecording+Probe.swift Sources/SwiftBookCore/Adapter/PreviewModifiers.swift -->
+<!-- sources: Sources/SwiftBookCLI/ChangedSnapshots.swift Sources/SwiftBookCLI/DeviceRun.swift Sources/SwiftBook/SwiftBookOption.swift Sources/SwiftBookCore/Renderer/RenderRecording+Probe.swift Sources/SwiftBookCore/Adapter/PreviewModifiers.swift -->
 <!-- checked: d835c68 -->

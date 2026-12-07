@@ -3,7 +3,8 @@ import SwiftUI
 /// Something SwiftBook reads from a story, which Xcode's canvas ignores. Attach options with
 /// ``SwiftUICore/View/swiftBook(_:)``.
 public struct SwiftBookOption: Sendable {
-    let readiness: Readiness
+    var readiness = Readiness()
+    var inputs: Set<String> = []
 
     /// Waits to capture the story until `isReady` is true.
     ///
@@ -30,6 +31,32 @@ public struct SwiftBookOption: Sendable {
         SwiftBookOption(
             readiness: Readiness(waiting: isReady ? [] : ["\(fileID):\(line)"], flags: 1))
     }
+
+    /// Tells `swiftbook test --changed` that the story reads the files at `urls`, so that a
+    /// change to one renders the story again.
+    ///
+    /// `--changed` follows the Swift code a story runs, but not the other files it loads. Name
+    /// them here, with the same URLs the view loads, such as a web view's page from the source
+    /// tree:
+    ///
+    /// ```swift
+    /// let popup = URL(filePath: #filePath).deletingLastPathComponent()
+    ///     .appending(path: "../../SafariExtension")
+    ///
+    /// #Preview("Popup") {
+    ///     PopupHost(page: popup.appending(path: "popup.html"))
+    ///         .swiftBook(.reads(popup.appending(path: "popup.html"),
+    ///                           popup.appending(path: "popup.js")))
+    /// }
+    /// ```
+    ///
+    /// A URL may name a directory, which counts everything in it. Attach the option inside the
+    /// view that loads the files, and every story that shows that view reads them. SwiftBook
+    /// learns them when it renders the story, so a story renders once before a change to them
+    /// can render it again. Xcode's canvas ignores them.
+    public static func reads(_ urls: URL...) -> SwiftBookOption {
+        SwiftBookOption(inputs: Set(urls.map { $0.standardizedFileURL.path }))
+    }
 }
 
 extension View {
@@ -37,7 +64,19 @@ extension View {
     /// SwiftBook or in Xcode.
     public func swiftBook(_ options: SwiftBookOption...) -> some View {
         let readiness = options.reduce(into: Readiness()) { $0.merge($1.readiness) }
+        let inputs = options.reduce(into: Set<String>()) { $0.formUnion($1.inputs) }
         return transformPreference(ReadinessKey.self) { $0.merge(readiness) }
+            .transformPreference(InputsKey.self) { $0.formUnion(inputs) }
+    }
+}
+
+/// Carries the files a story's views read, as absolute paths, from them to SwiftBook's
+/// renderers.
+package enum InputsKey: PreferenceKey {
+    package static let defaultValue: Set<String> = []
+
+    package static func reduce(value: inout Set<String>, nextValue: () -> Set<String>) {
+        value.formUnion(nextValue())
     }
 }
 

@@ -45,7 +45,7 @@
             help: ArgumentHelp(
                 "Experimental: render only the snapshots a change may have affected.",
                 discussion:
-                    "Builds the renderer instrumented, in .build/swiftbook/changed, and records what each snapshot's render runs. Each run then renders the snapshots whose code changed since, that failed last time, whose reference changed, or that have no past result, and skips the rest. It can't see some kinds of change, such as to resources, so keep a full run somewhere, such as in CI."
+                    "Builds the renderer instrumented, in .build/swiftbook/changed, and records what each snapshot's render runs. Each run then renders the snapshots whose code changed since, whose files named with .swiftBook(.reads(_:)) changed, that failed last time, whose reference changed, or that have no past result, and skips the rest. Once a device has past results, a run without --changed renders every snapshot the same way and records them, so the next run with it starts from there. It can't see some kinds of change, such as to resources, so keep a full run somewhere, such as in CI."
             ))
         var changed = false
 

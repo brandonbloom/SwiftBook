@@ -1,5 +1,7 @@
 # Declared inputs for `--changed`
 
+> **Status: built** as `.swiftBook(.reads(_:))`, the option below. Paths are recorded relative to the repository, and a directory counts every file in it but hidden ones. Runs without `--changed` on a device with past results now record too. Discovery and the `WKWebView` warning remain open.
+
 `swiftbook test --changed` picks snapshots by the Swift code they ran (see
 `site/SwiftBookTesting.docc/RenderingWhatChanged.md`). It can't see files a story reads. FulbloomFinance's Safari extension popup previews load `popup.html`, `popup.js`, and `popup.css` from the source tree into a `WKWebView`, so a JS- or CSS-only change re-renders nothing. Its `scripts/ci` hashes those files and drops `--changed` when the hash changes.
 

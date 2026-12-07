@@ -1,7 +1,8 @@
 import SwiftBook
 import SwiftUI
 
-// Stories for ReadinessTests: one that loads, one already loaded, and one that never loads.
+// Stories for ReadinessTests: one that loads, one already loaded, one that never loads, and one
+// that names files it reads.
 
 private struct Status: View {
     let text: String
@@ -29,5 +30,16 @@ private struct Status: View {
     VStack {
         Status(text: "Ready").swiftBook(.ready(true))
         Status(text: "Loading").swiftBook(.ready(false))
+    }
+}
+
+#Preview("Reads files", traits: .sizeThatFitsLayout) {
+    let here = URL(filePath: #filePath).deletingLastPathComponent()
+    VStack {
+        Status(text: "Card").swiftBook(.reads(here.appending(path: "Card.swift")))
+        Status(text: "Both")
+            .swiftBook(
+                .ready(true), .reads(here.appending(path: "../SwiftBookTestingTests/Card.swift")),
+                .reads(here.appending(path: "ReadinessTests.swift")))
     }
 }

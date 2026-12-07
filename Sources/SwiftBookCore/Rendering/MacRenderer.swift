@@ -87,9 +87,11 @@
             }
             var metadata = metadata(for: story, environment: environment)
             metadata.capture = method.rawValue
-            return Snapshot(
+            var snapshot = Snapshot(
                 story: story.id, device: .mac, environment: environment, image: image,
                 metadata: metadata)
+            snapshot.inputs = readiness.inputs.sorted()
+            return snapshot
         }
 
         /// Where render windows sit while drawing offscreen: far from every screen, so the real

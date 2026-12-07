@@ -10,7 +10,8 @@
     /// The renderer is built instrumented, into a build directory of its own, and records the code
     /// each snapshot's render runs. SwiftImpact compares that with the next build, and says which
     /// snapshots a change may have impacted. SwiftBook adds what only it knows: a snapshot renders
-    /// again if it failed last time, if its reference changed, or if the run's settings did.
+    /// again if it failed last time, if its reference changed, if a file its story said it reads
+    /// changed, or if the run's settings did.
     struct ChangedSnapshots {
         let project: Project
         let device: Device
@@ -43,6 +44,9 @@
             var passed: Bool
             /// A hash of the snapshot's reference after the run, `nil` if it had none.
             var reference: String?
+            /// A hash of each file the story said it reads, by ``inputKey(_:)``. `nil` in results
+            /// saved before SwiftBook recorded them.
+            var inputs: [String: String]? = nil
         }
 
         /// The device's past results, and the settings they hold for.
@@ -85,16 +89,64 @@
             }
         }
 
+        /// What a file a story reads is recorded as: its path in the repository, or, outside one,
+        /// its absolute path. Results then survive moving the checkout.
+        func inputKey(_ path: String) -> String {
+            let path = URL(filePath: path).standardizedFileURL.resolvingSymlinksInPath().path
+            guard let root = project.repository?.root.standardizedFileURL.resolvingSymlinksInPath()
+            else { return path }
+            let prefix = root.path.hasSuffix("/") ? root.path : root.path + "/"
+            return path.hasPrefix(prefix) ? String(path.dropFirst(prefix.count)) : path
+        }
+
+        /// Where the file recorded as `key` is.
+        func inputURL(_ key: String) -> URL {
+            if key.hasPrefix("/") { return URL(filePath: key) }
+            return (project.repository?.root ?? project.root).appending(path: key)
+        }
+
+        /// A hash of the file at `url`; for a directory, of the names and contents of every file
+        /// in it but hidden ones; and `"missing"` if there's nothing there.
+        static func inputHash(_ url: URL) -> String {
+            var isDirectory: ObjCBool = false
+            guard FileManager.default.fileExists(atPath: url.path, isDirectory: &isDirectory)
+            else { return "missing" }
+            guard isDirectory.boolValue else { return referenceHash(url) ?? "unreadable" }
+            var hasher = SHA256()
+            for name in (FileManager.default.subpaths(atPath: url.path) ?? []).sorted() {
+                let file = url.appending(path: name)
+                var isDirectory: ObjCBool = false
+                // Hidden files, such as .DS_Store, come and go on their own.
+                guard
+                    !name.split(separator: "/").contains(where: { $0.hasPrefix(".") }),
+                    FileManager.default.fileExists(atPath: file.path, isDirectory: &isDirectory),
+                    !isDirectory.boolValue
+                else { continue }
+                hasher.update(data: Data("\(name)\0\(referenceHash(file) ?? "unreadable")\0".utf8))
+            }
+            return hasher.finalize().prefix(16).map { String(format: "%02x", $0) }.joined()
+        }
+
+        /// The files of `past` whose hash isn't the one `hash` gives now, sorted.
+        static func changedInputs(_ past: Outcome?, hash: (String) -> String) -> [String] {
+            (past?.inputs ?? [:]).filter { hash($0.key) != $0.value }.map(\.key).sorted()
+        }
+
         /// Why a snapshot needs to render, or `nil` if its last result still holds.
         ///
         /// `impact` is SwiftImpact's explanation if a change may have impacted it, `nil` if not.
+        /// `changedInputs` are the files its story said it reads that changed since.
         static func reason(
-            impact: String?, past: Outcome?, reference: String?, settingsChanged: Bool
+            impact: String?, past: Outcome?, reference: String?, changedInputs: [String] = [],
+            settingsChanged: Bool
         ) -> String? {
             if settingsChanged { return "the run's settings changed" }
             guard let past else { return "it has no past result" }
             if !past.passed { return "it failed last time" }
             if past.reference != reference { return "its reference changed" }
+            if !changedInputs.isEmpty {
+                return changedInputs.joined(separator: ", ") + " changed"
+            }
             return impact
         }
     }
