@@ -62,9 +62,11 @@ Runs beyond the pool's size wait their turn, and say so; waiting never counts as
   PosterBoard does when its data goes bad, each crash writing a report. A run erases a simulator
   before using it if one service crashed 5 or more times in it in the last hour, and says so.
   `swiftbook doctor` reports such simulators too.
-- **The newest runtime only.** Simulators run the newest installed runtime of their platform, so
-  every run renders on the same OS. A runtime update leaves the older pool behind, and
-  `swiftbook doctor` lists those simulators with the command to delete them.
+- **The newest runtime only.** Simulators run the newest runtime of their platform installed on
+  this Mac. Installing a newer one moves every run to it, so re-record references then, and Macs
+  with different runtimes render on different OS versions. There's no way yet to choose a runtime,
+  or to test on several. The older pool stays behind, and `swiftbook doctor` lists those
+  simulators with the command to delete them.
 
 One run also spreads its snapshots across several simulators when they're free. It starts on
 one, then takes more without waiting for them, while enough snapshots remain to repay starting
