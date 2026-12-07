@@ -1,8 +1,7 @@
 import SwiftBook
 import SwiftUI
 
-// Stories for ReadinessTests: one that loads, one already loaded, one that never loads, and one
-// that names files it reads.
+// Stories for ReadinessTests: loads later, loaded, never ready, and one naming files it reads.
 
 private struct Status: View {
     let text: String

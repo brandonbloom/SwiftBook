@@ -92,11 +92,29 @@
         /// What a file a story reads is recorded as: its path in the repository, or, outside one,
         /// its absolute path. Results then survive moving the checkout.
         func inputKey(_ path: String) -> String {
-            let path = URL(filePath: path).standardizedFileURL.resolvingSymlinksInPath().path
-            guard let root = project.repository?.root.standardizedFileURL.resolvingSymlinksInPath()
-            else { return path }
-            let prefix = root.path.hasSuffix("/") ? root.path : root.path + "/"
+            let path = Self.canonical(URL(filePath: path))
+            guard let root = project.repository?.root else { return path }
+            let prefix = Self.canonical(root) + "/"
             return path.hasPrefix(prefix) ? String(path.dropFirst(prefix.count)) : path
+        }
+
+        /// `url`'s absolute path with `..` and symbolic links resolved, as far as it exists, so
+        /// that `/var/x` and `/private/var/x` agree whether or not `x` does.
+        static func canonical(_ url: URL) -> String {
+            var existing = url.standardizedFileURL
+            var rest: [String] = []
+            while !FileManager.default.fileExists(atPath: existing.path), existing.path != "/" {
+                rest.insert(existing.lastPathComponent, at: 0)
+                existing.deleteLastPathComponent()
+            }
+            var resolved = existing.path
+            if let real = realpath(existing.path, nil) {
+                resolved = String(cString: real)
+                free(real)
+            }
+            guard !rest.isEmpty else { return resolved }
+            if resolved.hasSuffix("/") { resolved.removeLast() }
+            return ([resolved] + rest).joined(separator: "/")
         }
 
         /// Where the file recorded as `key` is.
