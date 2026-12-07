@@ -62,31 +62,52 @@
         private var rendererEnvironment: [String: String] { changed?.environment ?? [:] }
 
         func run() throws -> (results: [TestCommand.Result], failed: Bool) {
-            let first: RestartingRenderer
             let host = changed?.host ?? RendererHost(package: project.root)
+            let build: String?
+            let start: () throws -> RestartingRenderer
             if device == .mac {
                 Renderers.progress("Building the renderer…")
                 let executable = try host.build()
                 lock.withLock { self.executable = executable }
-                first = try Self.macRenderer(executable, environment: rendererEnvironment)
+                build = ChangedSnapshots.buildIdentity(of: executable)
+                start = { [self] in
+                    try Self.macRenderer(executable, environment: rendererEnvironment)
+                }
             } else {
                 let app = try Renderers.buildApp(with: host, on: device)
                 lock.withLock { self.app = app }
-                Renderers.progress("Starting the simulator…")
-                first = try Renderers.start(
-                    app,
-                    in: SimulatorPool.lease(
-                        for: device, waiting: Renderers.progress,
-                        keepWarm: SimulatorIdleCommand.start),
-                    environment: rendererEnvironment)
+                build = Bundle(url: app.url)?.executableURL.flatMap(
+                    ChangedSnapshots.buildIdentity(of:))
+                start = { [self] in
+                    Renderers.progress("Starting the simulator…")
+                    return try Renderers.start(
+                        app,
+                        in: SimulatorPool.lease(
+                            for: device, waiting: Renderers.progress,
+                            keepWarm: SimulatorIdleCommand.start),
+                        environment: rendererEnvironment)
+                }
             }
+            let runtime = changed.flatMap { _ in ChangedSnapshots.runtime(for: device) }
+            let past = changed?.past()
+            // Starting a renderer, and booting a simulator for it, costs more than the rest of a
+            // run with nothing to render.
+            if changed != nil,
+                ChangedSnapshots.nothingToRender(
+                    past: past, build: build, runtime: runtime, tolerance: tolerance)
+            {
+                print(
+                    "\(device): the renderer's build, the references, and the run's settings are as they were when all \(past?.outcomes.count ?? 0) snapshots passed, so none render. (--changed is experimental.)"
+                )
+                return ([], false)
+            }
+            let first = try start()
             let stories = try first.stories().filter(\.isTested)
             var all = stories.flatMap { story in
                 RenderEnvironment.Appearance.allCases.map { (story: story.id, appearance: $0) }
             }
-            let settings = ChangedSnapshots.settings(
-                osVersion: first.hello.osVersion, tolerance: tolerance)
-            let past = changed?.past()
+            let osVersion = first.hello.osVersion
+            let settings = ChangedSnapshots.settings(osVersion: osVersion, tolerance: tolerance)
             if let changed { all = select(all, with: changed, past: past, settings: settings) }
             lock.withLock {
                 items = all
@@ -113,7 +134,10 @@
             let incidents = renderers.flatMap(\.incidents)
             if let changed {
                 try remember(
-                    stories: stories.map(\.id), with: changed, past: past, settings: settings)
+                    stories: stories.map(\.id), with: changed, past: past,
+                    current: ChangedSnapshots.Past(
+                        settings: settings, outcomes: [:], osVersion: osVersion, runtime: runtime,
+                        build: build))
             }
             return lock.withLock {
                 let glass =
@@ -146,7 +170,10 @@
                 print("\(device): couldn't tell what changed, so every snapshot renders: \(error)")
                 analysis = nil
             }
-            let settingsChanged = past.map { $0.settings != settings } ?? false
+            let settingsChange = past.flatMap {
+                $0.settings == settings
+                    ? nil : ChangedSnapshots.change(from: $0.settings, to: settings)
+            }
             var reasons: [String: Int] = [:]
             let selected = all.filter { item in
                 let test = changed.recording(item.story, item.appearance).test
@@ -157,7 +184,7 @@
                     let reason = ChangedSnapshots.reason(
                         impact: impact, past: past?.outcomes[test],
                         reference: ChangedSnapshots.referenceHash(reference(for: item)),
-                        settingsChanged: settingsChanged)
+                        settingsChange: settingsChange)
                 else { return false }
                 reasons[reason, default: 0] += 1
                 return true
@@ -183,33 +210,38 @@
             return selected
         }
 
-        /// Saves what this run found for each of `stories`' snapshots: the results of those it
-        /// rendered, and the past results of those it didn't.
+        /// Saves what this run found for each of `stories`' snapshots, with `current`'s settings
+        /// and what the renderer ran: the results of those it rendered, and the past results of
+        /// those it didn't.
         private func remember(
             stories: [StoryID], with changed: ChangedSnapshots, past: ChangedSnapshots.Past?,
-            settings: String
+            current: ChangedSnapshots.Past
         ) throws {
             var outcomes: [String: ChangedSnapshots.Outcome] = [:]
-            let current = Set(
-                stories.flatMap { story in
-                    RenderEnvironment.Appearance.allCases.map {
-                        changed.recording(story, $0).test
-                    }
-                })
             // A past result holds for the same settings only.
-            if past?.settings == settings {
-                for (test, outcome) in past?.outcomes ?? [:] where current.contains(test) {
-                    outcomes[test] = outcome
+            if let past, past.settings == current.settings {
+                for story in stories {
+                    for appearance in RenderEnvironment.Appearance.allCases {
+                        let test = changed.recording(story, appearance).test
+                        guard var outcome = past.outcomes[test] else { continue }
+                        // Results saved before paths were recorded gain them.
+                        outcome.path = reference(for: (story, appearance)).path
+                        outcomes[test] = outcome
+                    }
                 }
             }
             for (index, result) in lock.withLock({ results }) {
                 let item = items[index]
+                let reference = reference(for: item)
                 outcomes[changed.recording(item.story, item.appearance).test] =
                     ChangedSnapshots.Outcome(
                         passed: result.failure == nil,
-                        reference: ChangedSnapshots.referenceHash(reference(for: item)))
+                        reference: ChangedSnapshots.referenceHash(reference),
+                        path: reference.path)
             }
-            try changed.save(ChangedSnapshots.Past(settings: settings, outcomes: outcomes))
+            var saved = current
+            saved.outcomes = outcomes
+            try changed.save(saved)
         }
 
         /// Where `item`'s reference is kept.

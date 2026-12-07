@@ -31,10 +31,13 @@ snapshot renders again if:
 - **it failed last time.**
 - **its reference changed,** such as after `git pull`.
 - **it has no past result,** because it's new or it's the first run.
-- **the run's settings changed:** a rebuilt `swiftbook`, another OS version, another capture method,
-  or other tolerances.
+- **the run's settings changed:** a `swiftbook` with different code, another OS version, another
+  capture method, or other tolerances. The reason says which. Linking the same `swiftbook` again,
+  as a new checkout or worktree does, changes nothing.
 
-Each run says how many snapshots it renders, and the commonest reasons.
+Each run says how many snapshots it renders, and the commonest reasons. When the renderer's build,
+the references, and the settings are all as they were after a run where every snapshot passed, it
+renders none without starting a renderer, so it boots no simulator.
 
 ### What it can't see
 

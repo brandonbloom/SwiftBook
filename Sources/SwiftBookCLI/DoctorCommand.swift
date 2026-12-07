@@ -70,7 +70,7 @@
                         detail: "No Package.swift or .xcodeproj here or in a parent directory.",
                         fix: "Run swiftbook doctor in your package or project."))
             }
-            checks += [capture(), simulators(), simulatorCrashes()]
+            checks += [capture(), simulators(), staleSimulators(), simulatorCrashes()]
             if let project, discovery {
                 checks.append(Self.discovery(project))
             } else {
@@ -260,6 +260,25 @@
             }
             return Check(
                 name: "Simulators", status: .ok, detail: "iOS and tvOS runtimes installed.")
+        }
+
+        static func staleSimulators() -> Check {
+            staleSimulators(Simulator.stale())
+        }
+
+        /// Reports `stale`, SwiftBook's simulators on runtimes it no longer uses.
+        static func staleSimulators(_ stale: [Simulator]) -> Check {
+            guard !stale.isEmpty else {
+                return Check(
+                    name: "Old simulators", status: .ok,
+                    detail: "SwiftBook's simulators all run the newest installed runtimes.")
+            }
+            return Check(
+                name: "Old simulators", status: .warning,
+                detail:
+                    "Left behind by a runtime update, SwiftBook no longer uses \(stale.map(\.name).joined(separator: ", ")).",
+                fix:
+                    "Delete them: xcrun simctl delete \(stale.map(\.udid).joined(separator: " "))")
         }
 
         static func simulatorCrashes() -> Check {

@@ -6,6 +6,11 @@
         package let udid: String
         package let name: String
 
+        package init(udid: String, name: String) {
+            self.udid = udid
+            self.name = name
+        }
+
         /// The device type SwiftBook pins for each device class, so renders don't depend on
         /// which simulators someone happens to have.
         static func deviceType(for device: Device) throws -> (
@@ -29,6 +34,52 @@
             }
         }
 
+        /// A simulator runtime, as `simctl list runtimes` describes it.
+        package struct Runtime: Equatable, Sendable {
+            package let identifier: String
+            package let version: String
+            package let build: String
+        }
+
+        /// The newest installed runtime of `device`'s platform, 27 or later: the one SwiftBook's
+        /// simulators for `device` run.
+        package static func runtime(for device: Device) throws -> Runtime {
+            let type = try deviceType(for: device)
+            let runtimes =
+                try simctlJSON(["list", "runtimes", "--json"])["runtimes"] as? [[String: Any]] ?? []
+            guard let runtime = newest(of: runtimes, platform: type.platform) else {
+                throw RendererError(
+                    description:
+                        "No \(type.platform) 27 simulator runtime is installed. Install one in Xcode › Settings › Components."
+                )
+            }
+            return runtime
+        }
+
+        /// The newest available runtime for `platform`, 27 or later, of `runtimes` as
+        /// `simctl list runtimes --json` lists them. Of two with the same version, the one with
+        /// the shorter identifier: the general runtime, not one for a single new device, such as
+        /// `iOS-27-2-iPhone19-4`.
+        static func newest(of runtimes: [[String: Any]], platform: String) -> Runtime? {
+            runtimes.compactMap { entry -> Runtime? in
+                guard (entry["platform"] as? String) == platform,
+                    (entry["isAvailable"] as? Bool) == true,
+                    let identifier = entry["identifier"] as? String,
+                    let version = entry["version"] as? String,
+                    (Int(version.prefix { $0 != "." }) ?? 0) >= 27
+                else { return nil }
+                return Runtime(
+                    identifier: identifier, version: version,
+                    build: entry["buildversion"] as? String ?? "")
+            }.max {
+                switch $0.version.compare($1.version, options: .numeric) {
+                case .orderedAscending: true
+                case .orderedDescending: false
+                case .orderedSame: $0.identifier.count > $1.identifier.count
+                }
+            }
+        }
+
         /// SwiftBook's own simulator for `device` on the newest installed runtime of its platform
         /// (27 or later), created if it doesn't exist yet and booted. `number` picks one from
         /// ``SimulatorPool``: the first is named for its device, and the others add `#2`, `#3`,
@@ -37,24 +88,9 @@
             throws -> Simulator
         {
             let type = try deviceType(for: device)
-            let runtimes =
-                try simctlJSON(["list", "runtimes", "--json"])["runtimes"] as? [[String: Any]] ?? []
-            let runtime = runtimes.filter {
-                ($0["platform"] as? String) == type.platform && ($0["isAvailable"] as? Bool) == true
-                    && (($0["version"] as? String).flatMap { Int($0.prefix { $0 != "." }) } ?? 0)
-                        >= 27
-            }.max {
-                ($0["version"] as? String ?? "").compare(
-                    $1["version"] as? String ?? "", options: .numeric) == .orderedAscending
-            }
-            guard let runtime, let runtimeID = runtime["identifier"] as? String,
-                let version = runtime["version"] as? String
-            else {
-                throw RendererError(
-                    description:
-                        "No \(type.platform) 27 simulator runtime is installed. Install one in Xcode › Settings › Components."
-                )
-            }
+            let runtime = try runtime(for: device)
+            let runtimeID = runtime.identifier
+            let version = runtime.version
             let name =
                 "SwiftBook \(type.name)\(number > 1 ? " #\(number)" : "") (\(type.platform) \(version))"
             let devices =
@@ -90,6 +126,29 @@
                 let number = match.2.flatMap { Int($0) } ?? 1
                 return (Simulator(udid: udid, name: name), device, number)
             }
+        }
+
+        /// SwiftBook's simulators on a runtime other than the newest of their platform. Runs
+        /// never lease them again, so they only take up disk; they're left behind when a runtime
+        /// update installs a newer one.
+        package static func stale() -> [Simulator] {
+            guard
+                let runtimes = (try? simctlJSON(["list", "runtimes", "--json"]))?["runtimes"]
+                    as? [[String: Any]],
+                let devices = (try? simctlJSON(["list", "devices", "--json"]))?["devices"]
+                    as? [String: [[String: Any]]]
+            else { return [] }
+            let current = Set(
+                ["iOS", "tvOS"].compactMap { newest(of: runtimes, platform: $0)?.identifier })
+            let names = Set(pool().map(\.simulator.name))
+            return devices.filter { !current.contains($0.key) }.values.joined()
+                .compactMap { entry in
+                    guard let name = entry["name"] as? String, names.contains(name),
+                        let udid = entry["udid"] as? String
+                    else { return nil }
+                    return Simulator(udid: udid, name: name)
+                }
+                .sorted { $0.name < $1.name }
         }
 
         /// Boots the simulator if it isn't already, and waits until it's ready.
