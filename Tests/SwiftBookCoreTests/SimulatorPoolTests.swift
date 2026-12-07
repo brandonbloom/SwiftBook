@@ -28,6 +28,27 @@
                     performanceCores: 1) == 9)
         }
 
+        @Test func runsSimulatorsOnTheNewestGeneralRuntime() {
+            func runtime(_ platform: String, _ version: String, _ id: String) -> [String: Any] {
+                [
+                    "platform": platform, "version": version, "buildversion": "b",
+                    "identifier": "com.apple.CoreSimulator.SimRuntime.\(id)",
+                    "isAvailable": true,
+                ]
+            }
+            let runtimes = [
+                runtime("iOS", "26.2", "iOS-26-2"), runtime("iOS", "27.2", "iOS-27-2-iPhone19-4"),
+                runtime("iOS", "27.0", "iOS-27-0"), runtime("iOS", "27.2", "iOS-27-2"),
+                runtime("tvOS", "27.10", "tvOS-27-10"), runtime("tvOS", "27.9", "tvOS-27-9"),
+            ]
+            #expect(
+                Simulator.newest(of: runtimes, platform: "iOS")?.identifier
+                    == "com.apple.CoreSimulator.SimRuntime.iOS-27-2")
+            #expect(
+                Simulator.newest(of: runtimes, platform: "tvOS")?.version == "27.10")
+            #expect(Simulator.newest(of: Array(runtimes.prefix(1)), platform: "iOS") == nil)
+        }
+
         @Test func leasesEachSimulatorToOneHolderAtATime() throws {
             let first = try #require(try SimulatorPool.claim(.iphone, size: 2, in: directory))
             let second = try #require(try SimulatorPool.claim(.iphone, size: 2, in: directory))

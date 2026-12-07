@@ -30,6 +30,7 @@ $ swift run swiftbook doctor
 ✓ References: 48 in Snapshots.
 ✓ Capture: Screen Recording is allowed here, so macOS snapshots capture through the window server.
 ✓ Simulators: iOS and tvOS runtimes installed.
+✓ Old simulators: SwiftBook's simulators all run the newest installed runtimes.
 ✓ Simulator crashes: No system service crash-looped in SwiftBook's simulators in the last hour.
 ✓ Discovery: 6 stories discovered, and every one can be read.
 ```

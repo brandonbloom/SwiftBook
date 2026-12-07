@@ -113,6 +113,17 @@
             #expect(Doctor.lfsRule(project).status == .ok)
         }
 
+        @Test func doctorListsSimulatorsOnOldRuntimes() {
+            #expect(Doctor.staleSimulators([]).status == .ok)
+            let check = Doctor.staleSimulators([
+                Simulator(udid: "A", name: "SwiftBook iPhone 17 Pro (iOS 27.0)"),
+                Simulator(udid: "B", name: "SwiftBook iPhone 17 Pro #2 (iOS 27.0)"),
+            ])
+            #expect(check.status == .warning)
+            #expect(check.detail.contains("SwiftBook iPhone 17 Pro #2 (iOS 27.0)"))
+            #expect(check.fix == "Delete them: xcrun simctl delete A B")
+        }
+
         @Test func doctorFailsWithoutAProject() {
             let checks = Doctor.checks(project: nil)
             #expect(checks.contains { $0.name == "Project" && $0.status == .failure })
