@@ -52,6 +52,7 @@
             let processTimeZone = ProcessTimeZone.set(environment.timeZoneIdentifier)
             defer { ProcessTimeZone.restore(processTimeZone) }
             UIView.setAnimationsEnabled(false)
+            try await waitUntilActive(scene, error: error)
 
             #if os(iOS)
                 // The story's orientation, or portrait. The whole scene rotates, as the device
@@ -171,6 +172,28 @@
             }
             visit(window.layer)
             return regions
+        }
+
+        /// How long a newly launched renderer app may take to become active.
+        static let activationTimeout = Duration.seconds(10)
+
+        /// Waits until `scene` is in the foreground and active.
+        ///
+        /// A renderer's first requests can arrive while the system is still launching its app,
+        /// with the scene inactive for about a second. The render server draws Liquid Glass
+        /// differently until then: on tvOS 27.2, a sidebar's glass blurs the content behind it
+        /// far more than it does once the app is active. So the first stories a renderer drew
+        /// differed from the same stories drawn later.
+        private static func waitUntilActive(
+            _ scene: UIWindowScene, error: (String) -> RenderError
+        ) async throws {
+            let deadline = ContinuousClock.now + activationTimeout
+            while scene.activationState != .foregroundActive {
+                guard ContinuousClock.now < deadline else {
+                    throw error("the renderer app didn't become active")
+                }
+                try await Task.sleep(for: .milliseconds(20))
+            }
         }
 
         #if os(iOS)
