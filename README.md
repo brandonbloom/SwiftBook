@@ -29,6 +29,8 @@ targets: [
 ]
 ```
 
+`MyUI` can be a library or an executable target. `swift test` finds previews in either, but the viewer and the `swiftbook` CLI need a library product.
+
 Then add one file to the test target:
 
 ```swift

@@ -28,6 +28,10 @@ under `.build/swiftbook/renderer` that links your package's library products, so
 load your previews in a process of their own. The first build takes as long as building your
 package; later ones are incremental.
 
+Because the renderer links library products, these commands need at least one. Previews in an
+executable target are tested by `swift test` but don't appear here until they move into a
+library target.
+
 ### Environment variables
 
 | Variable | Effect |

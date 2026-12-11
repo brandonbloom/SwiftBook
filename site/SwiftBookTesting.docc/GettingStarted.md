@@ -26,6 +26,12 @@ you want tested:
     dependencies: ["MyUI", .product(name: "SwiftBookTesting", package: "SwiftBook")]),
 ```
 
+`MyUI` can be a library or an executable target, such as an app's `@main` target. A test target
+that depends on an executable target links its code, so `swift test` finds its previews
+without an `@testable import`. The command line tools and the viewer need a library product,
+though (see <doc:CommandLine#The-renderer>), so move views you want there into a library target
+that the executable depends on.
+
 ### Add the tests
 
 Add one file to that test target:
