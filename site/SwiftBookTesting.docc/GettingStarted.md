@@ -26,6 +26,10 @@ you want tested:
     dependencies: ["MyUI", .product(name: "SwiftBookTesting", package: "SwiftBook")]),
 ```
 
+`swift test` snapshots previews in library and executable targets alike. The command line, the
+viewer, and other devices render only your package's library products, though, so keep the
+previews you want there in a library your app depends on. See <doc:CommandLine#The-renderer>.
+
 ### Add the tests
 
 Add one file to that test target:

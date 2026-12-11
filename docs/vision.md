@@ -307,5 +307,5 @@ Details are in [research.md](research.md#first-consumer).
 ## Open questions
 
 1. **The story metadata vocabulary.** Deferred until the basics work. See [ideas/story-metadata.md](ideas/story-metadata.md).
-2. **Projects without a package (deferred).** v1 assumes stories live in SwiftPM library products. The core runtime and tests work in any test target; only `swiftbook view` and the CLI assume a package.
+2. **Projects without a package (deferred).** v1 assumes stories live in SwiftPM library products. The core runtime and tests work in any test target, including one that tests an executable target; only `swiftbook view` and the CLI assume a package.
 3. **The name.** "SwiftBook" is a placeholder. [hpennington/SwiftBook](https://github.com/hpennington/SwiftBook) already exists in this exact space ("documenting, isolating, and testing SwiftUI, UIKit & AppKit components"), so a public release needs a different name.
