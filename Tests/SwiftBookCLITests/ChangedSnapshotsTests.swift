@@ -36,20 +36,41 @@
                     == "App/popup.css, App/popup.js changed")
         }
 
+        @Test(arguments: Device.allCases)
+        func onlyMacDependsOnCaptureMethod(_ device: Device) {
+            func settings(_ method: CaptureMethod) -> String {
+                ChangedSnapshots.settings(
+                    for: device, osVersion: "27.2.0", tolerance: .init(),
+                    environment: [CaptureMethod.environmentVariable: method.rawValue])
+            }
+            let windowServer = settings(.windowServer)
+            let emulated = settings(.emulated)
+            if device == .mac {
+                #expect(
+                    ChangedSnapshots.change(from: windowServer, to: emulated)
+                        == "capture windowServer → emulated")
+            } else {
+                #expect(windowServer == emulated)
+            }
+        }
+
         @Test func saysWhichSettingChanged() {
             let tolerance = ImageDiff.Tolerance()
-            let old = ChangedSnapshots.settings(osVersion: "27.0.0", tolerance: tolerance)
+            let old = ChangedSnapshots.settings(
+                for: .iphone, osVersion: "27.0.0", tolerance: tolerance)
             #expect(
                 ChangedSnapshots.change(
                     from: old,
-                    to: ChangedSnapshots.settings(osVersion: "27.2.0", tolerance: tolerance))
+                    to: ChangedSnapshots.settings(
+                        for: .iphone, osVersion: "27.2.0", tolerance: tolerance))
                     == "os 27.0.0 → 27.2.0")
             var looser = tolerance
             looser.deltaE += 1
             #expect(
                 ChangedSnapshots.change(
                     from: old,
-                    to: ChangedSnapshots.settings(osVersion: "27.0.0", tolerance: looser))
+                    to: ChangedSnapshots.settings(
+                        for: .iphone, osVersion: "27.0.0", tolerance: looser))
                     == "the tolerance changed")
             #expect(
                 ChangedSnapshots.change(
@@ -62,7 +83,7 @@
         @Test func identifiesSwiftBookByItsCode() {
             #expect(ChangedSnapshots.codeIdentity != "unknown")
             #expect(
-                ChangedSnapshots.settings(osVersion: "27.2.0", tolerance: .init())
+                ChangedSnapshots.settings(for: .iphone, osVersion: "27.2.0", tolerance: .init())
                     .hasPrefix("swiftbook \(ChangedSnapshots.codeIdentity); os 27.2.0;"))
         }
 
@@ -92,7 +113,8 @@
             try Data("png".utf8).write(to: reference)
             let hash = ChangedSnapshots.referenceHash(reference)
             let past = ChangedSnapshots.Past(
-                settings: ChangedSnapshots.settings(osVersion: "27.2.0", tolerance: tolerance),
+                settings: ChangedSnapshots.settings(
+                    for: .iphone, osVersion: "27.2.0", tolerance: tolerance),
                 outcomes: [
                     "iphone/light/M/G/S": Outcome(
                         passed: true, reference: hash, path: reference.path)
@@ -104,7 +126,7 @@
                 inputs: [String: String] = ["App/popup.js": "1"]
             ) -> Bool {
                 ChangedSnapshots.nothingToRender(
-                    past: past, build: build, runtime: runtime, tolerance: tolerance,
+                    for: .iphone, past: past, build: build, runtime: runtime, tolerance: tolerance,
                     inputHash: { inputs[$0] ?? "missing" })
             }
             #expect(nothing(past))

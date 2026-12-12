@@ -79,13 +79,18 @@
             try encoder.encode(past).write(to: pastURL, options: .atomic)
         }
 
-        /// What the snapshots' results depend on besides the code and references: the code of
-        /// this `swiftbook`, which compares them, the OS the renderer runs, the capture method,
-        /// and the tolerance.
-        static func settings(osVersion: String?, tolerance: ImageDiff.Tolerance) -> String {
-            let capture = (try? CaptureMethod.current())?.rawValue ?? "unknown"
-            return
-                "swiftbook \(codeIdentity); os \(osVersion ?? "unknown"); capture \(capture); \(tolerance)"
+        /// Besides the code and references, results depend on this CLI, the renderer's OS,
+        /// the comparison tolerance, and, on Mac only, the capture method.
+        static func settings(
+            for device: Device, osVersion: String?, tolerance: ImageDiff.Tolerance,
+            environment: [String: String] = ProcessInfo.processInfo.environment
+        ) -> String {
+            var settings = "swiftbook \(codeIdentity); os \(osVersion ?? "unknown")"
+            if device == .mac {
+                let capture = (try? CaptureMethod.current(environment))?.rawValue ?? "unknown"
+                settings += "; capture \(capture)"
+            }
+            return "\(settings); \(tolerance)"
         }
 
         /// A hash of this `swiftbook`'s machine code and constants. Unlike its modification
@@ -171,12 +176,14 @@
         /// the same settings, every snapshot passed, and no reference, or file a story said it
         /// reads, changed since. `inputHash` hashes a file by its ``inputKey(_:)``.
         static func nothingToRender(
-            past: Past?, build: String?, runtime: String?, tolerance: ImageDiff.Tolerance,
+            for device: Device, past: Past?, build: String?, runtime: String?,
+            tolerance: ImageDiff.Tolerance,
             inputHash: (String) -> String
         ) -> Bool {
             guard let past, let build, past.build == build, past.runtime == runtime,
                 !past.outcomes.isEmpty,
-                past.settings == settings(osVersion: past.osVersion, tolerance: tolerance)
+                past.settings
+                    == settings(for: device, osVersion: past.osVersion, tolerance: tolerance)
             else { return false }
             return past.outcomes.values.allSatisfy { outcome in
                 guard outcome.passed, let path = outcome.path else { return false }

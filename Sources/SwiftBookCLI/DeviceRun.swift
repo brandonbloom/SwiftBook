@@ -105,7 +105,7 @@
             // run with nothing to render.
             if selecting, let changed,
                 ChangedSnapshots.nothingToRender(
-                    past: past, build: build, runtime: runtime, tolerance: tolerance,
+                    for: device, past: past, build: build, runtime: runtime, tolerance: tolerance,
                     inputHash: { inputHash($0, with: changed) })
             {
                 print(
@@ -119,7 +119,8 @@
                 RenderEnvironment.Appearance.allCases.map { (story: story.id, appearance: $0) }
             }
             let osVersion = first.hello.osVersion
-            let settings = ChangedSnapshots.settings(osVersion: osVersion, tolerance: tolerance)
+            let settings = ChangedSnapshots.settings(
+                for: device, osVersion: osVersion, tolerance: tolerance)
             if let changed {
                 if selecting {
                     all = select(all, with: changed, past: past, settings: settings)
