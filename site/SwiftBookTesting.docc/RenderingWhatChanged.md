@@ -104,4 +104,4 @@ from the last run with `--changed`. To stop, delete `.build/swiftbook/changed`.
 - <doc:CommandLine>
 
 <!-- sources: Sources/SwiftBookCLI/ChangedSnapshots.swift Sources/SwiftBookCLI/DeviceRun.swift Sources/SwiftBook/SwiftBookOption.swift Sources/SwiftBookCore/Renderer/RenderRecording+Probe.swift Sources/SwiftBookCore/Adapter/PreviewModifiers.swift -->
-<!-- checked: 1b2d5a8 -->
+<!-- checked: e38175d -->

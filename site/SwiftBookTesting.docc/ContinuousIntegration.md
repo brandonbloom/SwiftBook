@@ -18,7 +18,7 @@ SWIFTBOOK_CAPTURE=emulated swift run swiftbook test --device mac --device iphone
 ```
 
 - `never` turns a missing reference into a failure, instead of an unreviewed recording.
-- `emulated` makes CI independent of Screen Recording permission and the screen lock. References
+- `emulated` makes CI independent of Screen Recording permission and the screen lock. Mac references
   must be recorded the same way; see <doc:Capture>.
 - Leave out `--changed`: CI is where every snapshot runs, to catch what `--changed` can't see.
   See <doc:RenderingWhatChanged>. If CI does use it, keep `.build` between runs, and name the
@@ -60,4 +60,4 @@ Every `swiftbook` command exits with:
 - <doc:CommandLine>
 
 <!-- sources: Sources/SwiftBookCLI Sources/SwiftBookCore/Storage Sources/SwiftBookMacros/SwiftBookTestsMacro.swift -->
-<!-- checked: 1b2d5a8 -->
+<!-- checked: e38175d -->

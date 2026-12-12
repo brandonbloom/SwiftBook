@@ -103,6 +103,9 @@ You don't need any of this to use SwiftBook. It's here so you know what's covere
 - **iOS draws only in a real app.** From a test process, `drawHierarchy` returns blank images,
   other methods miss materials or show placeholders, and starting an app from a test hangs.
   SwiftBook builds a minimal app from your package for each simulator platform.
+- **Liquid Glass looks different during launch.** On tvOS 27.2, a sidebar blurs the text behind
+  it more while the scene is inactive. SwiftBook waits up to 10 seconds for the scene to become
+  active before rendering, so the first story gets the same treatment as later ones.
 - **The SDK version decides how UIKit draws.** SwiftPM stamps apps with the deployment target as
   their SDK version, so List headers drew in iOS 18's style. SwiftBook stamps the real SDK.
 - **A simulator runs one app at a time** and suspends the rest, so parallel runs suspended each
@@ -174,4 +177,4 @@ runs, and Mac stories render as a content view, without window chrome or toolbar
 - <doc:Troubleshooting>
 
 <!-- sources: Sources/SwiftBookCore/Rendering Sources/SwiftBookCore/Renderer Sources/SwiftBookCore/Adapter Sources/SwiftBookCore/Diff Sources/SwiftBookCore/Storage Sources/SwiftBookRenderer -->
-<!-- checked: 1b2d5a8 -->
+<!-- checked: e38175d -->
