@@ -28,6 +28,10 @@ under `.build/swiftbook/renderer` that links your package's library products, so
 load your previews in a process of their own. The first build takes as long as building your
 package; later ones are incremental.
 
+A renderer can't link an executable product, so previews in an executable target reach only
+`swift test` on the Mac. To render them anywhere else, move them into a library the executable
+depends on.
+
 ### Environment variables
 
 | Variable | Effect |
