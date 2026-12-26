@@ -46,23 +46,24 @@
             return plan
         }
 
-        /// The outermost layers under `root` with a destination-in sublayer, such as the fade
-        /// where a sidebar's list scrolls under its search field.
+        /// The opaque layers under `root` that a sublayer's compositing filter cuts into, such as
+        /// a tab view's bezel, with a hole for its tabs.
         ///
-        /// The window server masks only the layer's own backdrop with it. Drawn offscreen, it
-        /// erases everything already drawn within the clip, such as the whole sidebar.
-        static func erasingGroups(in root: CALayer) -> [CALayer] {
+        /// The window server composites such a layer on its own, so the filter erases only the
+        /// layer's own content. Drawn offscreen, it erases everything already drawn there.
+        static func cutGroups(in root: CALayer) -> [CALayer] {
             var groups: [CALayer] = []
             func visit(_ layer: CALayer) {
                 guard layer.opacity > 0, !layer.isHidden else { return }
                 let sublayers = layer.sublayers ?? []
-                let erases = sublayers.contains { sublayer in
+                let isCut = sublayers.contains { sublayer in
                     guard !sublayer.isHidden, let filter = sublayer.compositingFilter else {
                         return false
                     }
-                    return String(describing: filter) == "destIn"
+                    return ["destIn", "destOut"].contains(String(describing: filter))
                 }
-                if erases { groups.append(layer) } else { sublayers.forEach(visit) }
+                if isCut, layer.opacity == 1 { groups.append(layer) }
+                sublayers.forEach(visit)
             }
             visit(root)
             return groups

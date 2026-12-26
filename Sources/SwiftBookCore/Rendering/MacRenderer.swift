@@ -248,11 +248,11 @@
             guard let root = view.layer else {
                 return try draw(view, size: size, scale: scale, error: error)
             }
-            // Offscreen, these would erase the content behind them.
-            let erasing = Vibrancy.erasingGroups(in: root)
-            let erasingOpacities = erasing.map(\.opacity)
-            setOpacities(of: erasing, to: erasing.map { _ in 0 })
-            defer { setOpacities(of: erasing, to: erasingOpacities) }
+            // Core Animation draws a layer that isn't fully opaque on its own, then composites it,
+            // which keeps cuts within it. This is too close to opaque to change a pixel.
+            let cut = Vibrancy.cutGroups(in: root)
+            setOpacities(of: cut, to: cut.map { _ in 0.9999 })
+            defer { setOpacities(of: cut, to: cut.map { _ in 1 }) }
             let plan = Vibrancy.plan(for: root)
             let vibrant = plan.vibrant
             guard !vibrant.isEmpty else {
