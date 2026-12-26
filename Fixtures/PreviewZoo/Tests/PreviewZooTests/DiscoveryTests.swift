@@ -23,6 +23,7 @@ import Testing
             "PreviewZoo/SharedContext.swift": 3,
         ]
         #if os(macOS)
+            expected["PreviewZoo/Chrome.swift"] = 3  // Sidebar search is macOS only
             expected["PreviewZoo/PlatformViews.swift"] = 3  // NSView, NSViewController, macOS only
         #else
             expected["PreviewZoo/PlatformViews.swift"] = 2  // UIView, UIViewController

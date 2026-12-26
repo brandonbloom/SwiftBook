@@ -59,3 +59,18 @@ struct AvatarMenu: View {
 #Preview("Accent avatar", traits: .sizeThatFitsLayout) {
     AvatarMenu()
 }
+
+#if os(macOS)
+    /// A sidebar whose list scrolls under a search field, where macOS draws a fade.
+    struct SearchSidebarWindow: View {
+        @State private var search = ""
+
+        var body: some View {
+            SidebarWindow().searchable(text: $search, placement: .sidebar)
+        }
+    }
+
+    #Preview("Sidebar search", traits: .fixedLayout(width: 600, height: 300)) {
+        SearchSidebarWindow()
+    }
+#endif
