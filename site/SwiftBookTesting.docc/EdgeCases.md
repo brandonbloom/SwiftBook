@@ -28,6 +28,11 @@ You don't need any of this to use SwiftBook. It's here so you know what's covere
 - **Layers move mid-capture.** Drawing into a bitmap can replace a view's layers, and a detached
   layer drawn alone lands at the origin: a search field's fill appeared as a stray capsule.
   SwiftBook renders vibrant layers before capturing their backdrop.
+- **A cutout erases what's behind it.** AppKit cuts holes in some layers, such as a tab view's
+  bezel around its tabs, or the fade above a list that scrolls under a sidebar's search field.
+  The window server cuts only the layer itself. Drawn offscreen, the hole went through everything
+  behind it, and on macOS 27.3.1 a searchable sidebar came out blank. Emulated capture draws each
+  such layer on its own first, so the hole stays inside it.
 - **The window server shows content late.** It lists a new window, and draws its latest content,
   a few frames after the app does. Window-server captures wait for the window to be listed and
   settle on three identical captures, not two.
@@ -177,4 +182,4 @@ runs, and Mac stories render as a content view, without window chrome or toolbar
 - <doc:Troubleshooting>
 
 <!-- sources: Sources/SwiftBookCore/Rendering Sources/SwiftBookCore/Renderer Sources/SwiftBookCore/Adapter Sources/SwiftBookCore/Diff Sources/SwiftBookCore/Storage Sources/SwiftBookRenderer -->
-<!-- checked: e38175d -->
+<!-- checked: ee5d082 -->
