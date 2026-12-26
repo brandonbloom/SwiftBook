@@ -248,6 +248,11 @@
             guard let root = view.layer else {
                 return try draw(view, size: size, scale: scale, error: error)
             }
+            // Offscreen, these would erase the content behind them.
+            let erasing = Vibrancy.erasingGroups(in: root)
+            let erasingOpacities = erasing.map(\.opacity)
+            setOpacities(of: erasing, to: erasing.map { _ in 0 })
+            defer { setOpacities(of: erasing, to: erasingOpacities) }
             let plan = Vibrancy.plan(for: root)
             let vibrant = plan.vibrant
             guard !vibrant.isEmpty else {
@@ -258,29 +263,31 @@
             let rendered = Vibrancy.render(
                 plan, root: root, width: Int((size.width * scale).rounded()),
                 height: Int((size.height * scale).rounded()), scale: scale)
-            let opacities = vibrant.map(\.layer.opacity)
-            func setOpacities(_ values: [Float]) {
-                CATransaction.begin()
-                CATransaction.setDisableActions(true)
-                for (vibrant, opacity) in zip(vibrant, values) { vibrant.layer.opacity = opacity }
-                CATransaction.commit()
-            }
-            setOpacities(opacities.map { _ in 0 })
+            let layers = vibrant.map(\.layer)
+            let opacities = layers.map(\.opacity)
+            setOpacities(of: layers, to: opacities.map { _ in 0 })
             let backdrop: Bitmap
             do {
                 backdrop = try Bitmap(
                     try draw(view, size: size, scale: scale, error: error))
             } catch {
-                setOpacities(opacities)
+                setOpacities(of: layers, to: opacities)
                 throw error
             }
-            setOpacities(opacities)
+            setOpacities(of: layers, to: opacities)
             guard
                 let image = Vibrancy.composite(rendered, over: backdrop).image()
             else {
                 throw error("can't composite vibrancy")
             }
             return image
+        }
+
+        private static func setOpacities(of layers: [CALayer], to opacities: [Float]) {
+            CATransaction.begin()
+            CATransaction.setDisableActions(true)
+            for (layer, opacity) in zip(layers, opacities) { layer.opacity = opacity }
+            CATransaction.commit()
         }
 
         /// Draws `view` into a bitmap at `scale`.

@@ -20,6 +20,11 @@ import Testing
             "Arguments/Badge arguments / SOLD OUT",
             "Card/Card", "Card/Card 2", "Card/Card 3", "Card/Card (statements)",
             "Chrome/Sidebar selection", "Chrome/Accent avatar",
+        ]
+        #if os(macOS)
+            expected += ["Chrome/Sidebar search"]
+        #endif
+        expected += [
             "EdgeCases/Debug only", "EdgeCases/Slash / colon: and émoji 🌙", "EdgeCases/Duplicate",
             "EdgeCases/Duplicate 2",
             "Hazards/List", "Hazards/Text fields", "Hazards/Material and blur",

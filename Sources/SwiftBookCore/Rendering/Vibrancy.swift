@@ -46,6 +46,28 @@
             return plan
         }
 
+        /// The outermost layers under `root` with a destination-in sublayer, such as the fade
+        /// where a sidebar's list scrolls under its search field.
+        ///
+        /// The window server masks only the layer's own backdrop with it. Drawn offscreen, it
+        /// erases everything already drawn within the clip, such as the whole sidebar.
+        static func erasingGroups(in root: CALayer) -> [CALayer] {
+            var groups: [CALayer] = []
+            func visit(_ layer: CALayer) {
+                guard layer.opacity > 0, !layer.isHidden else { return }
+                let sublayers = layer.sublayers ?? []
+                let erases = sublayers.contains { sublayer in
+                    guard !sublayer.isHidden, let filter = sublayer.compositingFilter else {
+                        return false
+                    }
+                    return String(describing: filter) == "destIn"
+                }
+                if erases { groups.append(layer) } else { sublayers.forEach(visit) }
+            }
+            visit(root)
+            return groups
+        }
+
         private static func hasOwnContent(_ layer: CALayer) -> Bool {
             layer.contents != nil || (layer.backgroundColor?.alpha ?? 0) > 0
                 || layer.borderWidth > 0
